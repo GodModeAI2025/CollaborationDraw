@@ -1,0 +1,1555 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>CollaborationDraw · Drei Ansichten, ein Projekt</title>
+    <style>
+      :root {
+        --accent: #5d3aca;
+        --edge: #e0e0ec;
+        --ink: #25243b;
+        --muted: #59596f;
+        --wash: #efebff;
+        --paper: #f8f8fc;
+        color: var(--ink);
+        font:
+          16px/1.53 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+        background: var(--paper);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      a {
+        color: var(--accent);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.2em;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        color: inherit;
+        min-width: 0;
+      }
+      button,
+      select,
+      summary,
+      input[type='checkbox'] {
+        cursor: pointer;
+      }
+      button {
+        border: none;
+        background: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-height: 40px;
+        padding: 8px 13px;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 650;
+        line-height: 1.28;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      button:not(:disabled):hover {
+        background: #eeebf7;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      :focus-visible {
+        outline: 3px solid #5531c5;
+        outline-offset: 3px;
+      }
+      button.primary {
+        color: white;
+        background: #6643d5;
+      }
+      button.primary:enabled:hover {
+        background: #4f2db2;
+      }
+      button.secondary,
+      select,
+      input[type='text'],
+      input[type='search'] {
+        border: 1px solid #cfcede;
+        border-radius: 9px;
+        background: white;
+      }
+      input[type='text'],
+      input[type='search'],
+      select {
+        padding: 9px 12px;
+        line-height: 1.25;
+        min-height: 42px;
+      }
+      input[type='checkbox'] {
+        width: 19px;
+        height: 19px;
+        accent-color: var(--accent);
+        margin: 0;
+        flex-shrink: 0;
+      }
+      .wrap {
+        width: min(1150px, 93%);
+        margin: auto;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--edge);
+      }
+      header .wrap,
+      .brand,
+      .panelhead,
+      .actions,
+      .edit,
+      .titleline,
+      .controls,
+      .stats,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header .wrap {
+        min-height: 70px;
+        justify-content: space-between;
+      }
+      .brand {
+        font-size: 21px;
+        font-weight: 760;
+        letter-spacing: -0.8px;
+        gap: 8px;
+      }
+      .brand b {
+        color: #6843db;
+      }
+      .brand svg {
+        height: 34px;
+        width: 34px;
+        flex-shrink: 0;
+      }
+      .brand small {
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0;
+        border-left: 1px solid var(--edge);
+        margin-left: 9px;
+        padding-left: 17px;
+      }
+      header a {
+        font-size: 14px;
+        font-weight: 650;
+        text-decoration: none;
+      }
+      main {
+        padding-top: 30px;
+      }
+      h1 {
+        font-size: clamp(29px, 3.2vw, 43px);
+        letter-spacing: -0.045em;
+        line-height: 1.15;
+      }
+      h2 {
+        font-size: clamp(24px, 2.4vw, 32px);
+        letter-spacing: -0.04em;
+        line-height: 1.25;
+      }
+      .lead {
+        color: var(--muted);
+        margin: 8px 0 20px;
+        max-width: 89ch;
+      }
+      .sheet {
+        background: white;
+        border: 1px solid var(--edge);
+        box-shadow: 0 10px 24px #2c235106;
+        border-radius: 19px;
+        overflow: hidden;
+      }
+      .panelhead,
+      .titleline,
+      footer {
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      .panelhead {
+        padding: 14px 19px;
+        border-bottom: 1px solid var(--edge);
+      }
+      .modes {
+        display: flex;
+        gap: 3px;
+        padding: 4px;
+        background: #f1f0f7;
+        border-radius: 12px;
+      }
+      .modes button {
+        min-height: 34px;
+        color: #49475e;
+        padding-inline: 17px;
+      }
+      .modes button[aria-pressed='true'] {
+        color: var(--accent);
+        background: white;
+        box-shadow: 0 1px 5px #34285c1c;
+      }
+      .actions > span {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      #board {
+        position: relative;
+        container-type: inline-size;
+        isolation: isolate;
+        background-image: radial-gradient(#deddeb 1px, transparent 1.15px);
+        background-size: 20px 20px;
+        background-position: 4px 4px;
+        overflow: hidden;
+      }
+      #board svg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+      }
+      #board button {
+        position: absolute;
+        line-height: 1.15;
+        letter-spacing: -0.013em;
+        min-height: 0;
+        padding: 0 1%;
+        font-size: var(--size);
+        font-weight: 550;
+        overflow-wrap: anywhere;
+        box-shadow: 0 2px 3px #21163906;
+        color: var(--tone);
+        background-color: var(--fill);
+        border: var(--border, 1.6px) solid var(--stroke);
+        border-radius: var(--round, 10px);
+      }
+      #board button[aria-pressed='true'],
+      #board button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+        z-index: 2;
+      }
+      #board button:hover {
+        box-shadow: 0 3px 14px #39276525;
+      }
+      #board button[data-kind='topic'] {
+        font-weight: 700;
+      }
+      #board button[data-kind='root'] {
+        font-weight: 750;
+        letter-spacing: -0.025em;
+      }
+      #board button.note {
+        box-shadow: 0 4px 8px #2c235114;
+        border-radius: 2px;
+      }
+      #board button.note:before {
+        content: '';
+        position: absolute;
+        top: -7%;
+        height: 15%;
+        width: 30%;
+        background: #c9c3d97d;
+        transform: rotate(-4deg);
+        pointer-events: none;
+      }
+      .edit {
+        border-top: 1px solid var(--edge);
+        background: #fcfcfe;
+        flex-wrap: wrap;
+        padding: 16px 21px;
+      }
+      .edit label {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      #rename {
+        width: clamp(180px, 26vw, 310px);
+      }
+      #hint {
+        font-size: 14px;
+        color: var(--muted);
+        flex: 1;
+        min-width: 210px;
+      }
+      .noteText {
+        font-size: 14px;
+        color: var(--muted);
+        margin: 12px 3px;
+      }
+      .noteText strong {
+        color: var(--ink);
+      }
+      #plan {
+        margin-top: 42px;
+      }
+      #plan .lead {
+        max-width: 93ch;
+      }
+      .controls {
+        padding: 18px 22px 14px;
+        flex-wrap: wrap;
+      }
+      .controls label {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 14px;
+      }
+      #q {
+        width: 100%;
+        font-size: 16px;
+      }
+      .controls .search {
+        flex: 1;
+        min-width: 185px;
+      }
+      #phase,
+      #scope {
+        max-width: 100%;
+        font-size: 16px;
+      }
+      #suggested {
+        margin-left: auto;
+        color: var(--accent);
+      }
+      .stats {
+        padding: 10px 24px;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 600;
+        background: #f6f5fc;
+        border-block: 1px solid var(--edge);
+      }
+      .entry {
+        display: grid;
+        grid-template-columns: 52px 1fr;
+        border-bottom: 1px solid var(--edge);
+      }
+      .entry:last-child {
+        border-bottom: 0;
+      }
+      .entry > label {
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 21px 0 0 6px;
+        cursor: pointer;
+      }
+      details {
+        min-width: 0;
+      }
+      summary {
+        list-style: none;
+        padding: 17px 22px 17px 0;
+        display: grid;
+        grid-template-columns: 132px 1fr 18px;
+        gap: 11px;
+        font-weight: 640;
+        align-items: center;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary:after {
+        content: '+';
+        font-size: 22px;
+        font-weight: 400;
+        color: var(--accent);
+        line-height: 1;
+      }
+      details[open] summary:after {
+        content: '−';
+      }
+      summary small {
+        font-weight: 560;
+        color: var(--muted);
+        font-size: 13px;
+        letter-spacing: 0.01em;
+      }
+      summary small span {
+        display: block;
+        color: var(--muted);
+        font-weight: 400;
+      }
+      .entry:has(input:checked) summary small {
+        color: var(--accent);
+      }
+      .description {
+        padding: 1px 36px 22px 0;
+        font-size: 15px;
+        display: grid;
+        grid-template-columns: 132px minmax(0, 1fr);
+        gap: 10px 11px;
+      }
+      .description strong {
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .description p {
+        max-width: 83ch;
+      }
+      #message {
+        font-size: 14px;
+        color: var(--accent);
+      }
+      #empty {
+        padding: 25px;
+      }
+      footer {
+        padding: 24px 3px 35px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      footer p {
+        max-width: 73ch;
+      }
+      @media (min-width: 821px) {
+        #hint {
+          padding-left: 12px;
+        }
+        .edit {
+          min-height: 87px;
+        }
+      }
+      @media (max-width: 820px) {
+        #hint {
+          flex-basis: 100%;
+        }
+        .actions > span {
+          display: none;
+        }
+        .panelhead {
+          gap: 9px;
+        }
+        .modes button {
+          padding-inline: 10px;
+        }
+        #rename {
+          flex: 1;
+        }
+        .controls {
+          gap: 9px;
+        }
+        .actions {
+          margin-left: auto;
+        }
+      }
+      @media (max-width: 650px) {
+        .wrap {
+          width: 94%;
+        }
+        header .wrap {
+          min-height: 60px;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .brand svg {
+          width: 27px;
+          height: 27px;
+        }
+        .brand small {
+          display: none;
+        }
+        header a {
+          font-size: 13px;
+        }
+        main {
+          padding-top: 22px;
+        }
+        .lead {
+          font-size: 15px;
+          margin-bottom: 15px;
+        }
+        .panelhead {
+          padding: 10px;
+          justify-content: center;
+        }
+        .modes {
+          flex: 1 0 100%;
+          max-width: 430px;
+        }
+        .modes button {
+          flex: 1;
+          padding: 7px 3px;
+          font-size: 13px;
+        }
+        .actions {
+          width: 100%;
+          justify-content: space-between;
+        }
+        .actions > span {
+          display: inline;
+          font-size: 12px;
+        }
+        .actions button {
+          font-size: 13px;
+          padding: 7px 10px;
+        }
+        .edit,
+        .controls {
+          padding: 14px;
+          gap: 9px;
+        }
+        .edit label {
+          flex-basis: 100%;
+        }
+        .edit button {
+          padding: 8px;
+          font-size: 13px;
+        }
+        #hint {
+          font-size: 14px;
+        }
+        #board {
+          background-size: 15px 15px;
+        }
+        #plan {
+          margin-top: 30px;
+        }
+        .titleline {
+          gap: 10px;
+        }
+        .controls .search {
+          flex-basis: 100%;
+        }
+        #phase,
+        #scope {
+          flex: 1 1 100%;
+        }
+        #suggested {
+          padding-inline: 4px;
+        }
+        .stats {
+          padding: 10px 14px;
+          font-size: 13px;
+        }
+        .entry {
+          grid-template-columns: 41px 1fr;
+        }
+        .entry > label {
+          padding: 19px 0 0 4px;
+        }
+        summary {
+          grid-template-columns: 1fr 20px;
+          gap: 3px;
+          padding: 14px 10px 14px 5px;
+          font-size: 15px;
+        }
+        summary small {
+          grid-column: 1;
+        }
+        summary small span {
+          display: inline;
+        }
+        summary small span:before {
+          content: ' · ';
+        }
+        summary:after {
+          grid-column: 2;
+          grid-row: 1/3;
+        }
+        .description {
+          grid-template-columns: 1fr;
+          gap: 3px;
+          padding: 0 16px 16px 5px;
+        }
+        .description strong:not(:first-child) {
+          margin-top: 8px;
+        }
+      }
+      @media (max-width: 365px) {
+        .actions > span {
+          display: none;
+        }
+        .actions {
+          justify-content: center;
+        }
+        .brand {
+          font-size: 16px;
+        }
+        .brand svg {
+          width: 25px;
+        }
+        header a {
+          font-size: 12px;
+        }
+        .modes button {
+          font-size: 12px;
+        }
+        #rename {
+          width: 62%;
+        }
+        .controls {
+          padding-inline: 9px;
+        }
+        .sheet {
+          border-radius: 12px;
+        }
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        .actions,
+        .edit button,
+        .controls,
+        .titleline button,
+        #message,
+        header a {
+          display: none;
+        }
+        .sheet {
+          overflow: visible;
+          border: none;
+          box-shadow: none;
+        }
+        .entry {
+          break-inside: avoid;
+        }
+        * {
+          print-color-adjust: exact;
+        }
+        #board {
+          break-inside: avoid;
+        }
+        summary:after {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <div class="brand">
+          <svg
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 42 42"
+            fill="none"
+          >
+            <path
+              fill="#7750ed"
+              d="M22 1H11C5 1 1 6 1 12v17c0 6 4 11 10 11h10l10-10H13a2 2 0 0 1-2-2V13c0-1 .9-2 2-2h10l5-5Z"
+            />
+            <path
+              d="M18 25.5 20 18 34 4c1.4-1.4 3.3-1.4 4.7 0l1 1a3.3 3.3 0 0 1 0 4.7l-14 14-7.7 1.8Z"
+              fill="#fc845b"
+            />
+            <path d="m18 25.5 1.1-4.3 3.2 3.3z" fill="#262041" /></svg
+          ><span>Collaboration<b>Draw</b></span
+          ><small>Integrationsvorschlag</small>
+        </div>
+        <a
+          href="https://godmodeai2025.github.io/CollaborationDraw/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Zum Editor ↗</a
+        >
+      </div>
+    </header>
+    <main class="wrap">
+      <section aria-labelledby="heading">
+        <h1 id="heading">Ein Projekt, drei Ansichten</h1>
+        <p class="lead">
+          Wie könnte ein Team sein Sommerfest planen? Wähle eine Karte, ändere ihren Text und
+          wechsle die Ansicht. Die Themen und ihre Verbindungen bleiben dieselben.
+        </p>
+        <div class="sheet" id="example">
+          <div class="panelhead">
+            <div class="modes" role="group" aria-label="Ansicht im Beispiel">
+              <button data-mode="Whiteboard" aria-pressed="true">Whiteboard</button>
+              <button data-mode="Diagramm" aria-pressed="false">Diagramm</button>
+              <button data-mode="Mindmap" aria-pressed="false">Mindmap</button>
+            </div>
+            <div class="actions">
+              <span>13 Themen · 12 Verbindungen</span
+              ><button class="primary" id="download">Ansicht als .cdraw ↓</button>
+            </div>
+          </div>
+          <div id="board" role="group" aria-label="Thema zum Bearbeiten auswählen"></div>
+          <div class="edit">
+            <label for="rename" id="label">Kartentext</label>
+            <input
+              id="rename"
+              type="text"
+              autocomplete="off"
+              maxlength="28"
+              aria-describedby="hint"
+            />
+            <button class="secondary" id="reset">Originaltext</button>
+            <p id="hint" aria-live="polite"></p>
+          </div>
+        </div>
+        <p class="noteText">
+          <strong>Im gemeinsamen Board</strong> würde jede Person ihre Ansicht selbst wählen. Erst
+          „Layout übernehmen“ würde die Objekte für alle verschieben.
+        </p>
+        <p class="noteText">
+          <strong>Lokales Beispiel.</strong> Jeder Download ist eine bearbeitbare Momentaufnahme im
+          heutigen Format. Auf schmalen Bildschirmen erhältst du die gezeigte Hochformatversion. Zum
+          gemeinsamen Arbeiten die Datei im
+          <a
+            href="https://godmodeai2025.github.io/CollaborationDraw/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Editor</a
+          >
+          über das Projektmenü öffnen und dort einladen. Diese Vorschau startet keine Sitzung.
+        </p>
+      </section>
+      <section id="plan" aria-labelledby="planning">
+        <div class="titleline">
+          <h2 id="planning">Was soll zuerst kommen?</h2>
+          <button class="primary" id="save">Auswahl als Markdown ↓</button>
+        </div>
+        <p class="lead">
+          Die fünf Workshop-Bereiche sind als Einstieg markiert. Filtere nach Umfang oder
+          Umsetzungsschritt. Jede Zeile zeigt beim Öffnen, was schon geht, wie sich die Funktion
+          ergänzen lässt und wie wir sie prüfen würden.
+        </p>
+        <div class="sheet">
+          <div class="controls">
+            <label class="search"
+              ><input
+                id="q"
+                type="search"
+                placeholder="Funktionen durchsuchen"
+                aria-label="Funktionen durchsuchen"
+            /></label>
+            <select id="scope" aria-label="Nach Umfang filtern">
+              <option value="">Gesamter Umfang</option>
+            </select>
+            <select id="phase" aria-label="Nach Schritt filtern">
+              <option value="">Alle Schritte</option>
+            </select>
+            <label><input type="checkbox" id="selected" /> Nur Auswahl</label>
+            <button id="suggested" type="button">Startvorschlag</button>
+          </div>
+          <div class="stats" role="status"><span id="results"></span><span id="picked"></span></div>
+          <div id="rows"></div>
+          <p id="empty" hidden>Keine passenden Bereiche. Ändere die Suche oder den Filter.</p>
+        </div>
+        <p class="noteText">
+          Die Auswahl und geänderte Texte bleiben bis zum Neuladen in diesem Tab. Die Markdown-Datei
+          enthält nur die markierten Vorschläge. Der .cdraw-Download enthält nur die gewählte
+          Zeichnung.
+        </p>
+      </section>
+    </main>
+    <footer class="wrap">
+      <p id="message" role="status">Konzeptfassung · 18. Dezember 2026</p>
+      <a
+        href="https://github.com/GodModeAI2025/CollaborationDraw/tree/konzept/canvas-integration/docs/canvas"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Konzept und technische Details ↗</a
+      >
+    </footer>
+    <script id="data" type="application/json">
+      [
+        [
+          "01",
+          "Fläche, Zoom, Minikarte und Touch",
+          "Workshop",
+          "Kern",
+          "Freie Fläche, Einpassen, Mausrad, Hand und zwei Finger.",
+          "Aus Objektgrenzen und Kamera eine kleine Übersicht zeichnen. M blendet sie ein. Ein Tipp versetzt nur die eigene Kamera.",
+          "Ein Gast springt zum anderen Rand. Der Host behält seinen Ausschnitt und beide sehen denselben Zeiger am selben Objekt."
+        ],
+        [
+          "02",
+          "Notizen, Formen, Text und Freihand",
+          "Bestand",
+          "Kern",
+          "Elf Werkzeuge einschließlich Radierer, Pfeilen und Linien. Präzise und Skizze sind unabhängig vom Werkzeug wählbar.",
+          "Werkzeugleiste je Ansicht sortieren. Alle Werkzeuge bleiben erreichbar. Später einen Textmarker über Stiftbreite und Deckkraft ergänzen.",
+          "Stiftstrich und gebundener Pfeil bleiben beim Wechsel editierbar. Der Stil ändert sich erst auf Wunsch."
+        ],
+        [
+          "03",
+          "Gruppieren, ausrichten, sperren, Ebenen und Formatpinsel",
+          "Struktur",
+          "Kern",
+          "Mehrfachauswahl, gemeinsame Bewegung und Stile. Gruppen werden beim Import aufgelöst.",
+          "Ausrichten, Verteilen und Stilkopie als je eine Änderung beginnen. Gruppen-IDs, Ebenen und getrennte Bewegungs- und Bearbeitungssperren versioniert ergänzen.",
+          "Die Gruppe bewegt sich samt Anschlüssen. Rücknahme respektiert spätere Gaständerungen. Eine Sperre gilt auch bei Tastatur, Löschen und indirektem Layout."
+        ],
+        [
+          "04",
+          "Tabellen auf dem Board",
+          "Diagramm",
+          "Ausbau",
+          "Einzelne Textfelder und Formen sind verfügbar.",
+          "Zuerst eingefügte TSV-Daten als verknüpfte Zeilen und Zellen mit Größenlimit darstellen. Zeilen und Spalten bekommen stabile IDs.",
+          "Zwei Personen ändern verschiedene Zellen. Beide Texte bleiben nach Sortieren und Wiederöffnen richtig zugeordnet."
+        ],
+        [
+          "05",
+          "Formbibliotheken",
+          "Diagramm",
+          "Ausbau",
+          "Grundformen, Notizen und Rasterbilder.",
+          "Mit eigenen Prozesssymbolen und benannten Anschlussstellen beginnen. UML, ERD, BPMN und Cloud-Symbole als einzeln ladbare Pakete mit Herkunft, Nutzungsrechten und Ersatzdarstellung prüfen.",
+          "Ein Gast ohne Zusatzpaket sieht eine beschriftete Ersatzform. Die Bindungen und alle Daten bleiben erhalten."
+        ],
+        [
+          "06",
+          "Mindmap, Tastatur und automatische Anordnung",
+          "Mindmap",
+          "Kern",
+          "Knoten und Verbindungen lassen sich frei zeichnen.",
+          "Eine gewählte Wurzel und geordnete Unterthemen ergänzen. Radial, Liste und Organigramm als Vorschau berechnen. Ein expliziter Befehl übernimmt das Layout.",
+          "Ein Seitenzweig lässt sich per Tastatur und per Touch anlegen. Ein zusätzlicher Querpfeil bleibt erhalten und erzeugt keinen Zyklus im Baum."
+        ],
+        [
+          "07",
+          "Gliederung und Fokus",
+          "Mindmap",
+          "Kern",
+          "Auswahl und Zoom steuert jede Person für sich.",
+          "Eine editierbare Gliederung über dieselben IDs anbinden. Fokus und eingeklappte Äste je Browser halten.",
+          "Eine Überschrift ändert sich auf der Fläche und in der Gliederung. Das Einklappen auf dem Telefon blendet beim Host nichts aus."
+        ],
+        [
+          "08",
+          "Abschnitte, Frames und Präsentation",
+          "Struktur",
+          "Kern",
+          "Mehrere draw.io-Seiten liegen nebeneinander. Excalidraw-Frames werden zu Rechtecken.",
+          "Seiten und Frames bei einem neuen Import als benannte Bereiche erhalten. Startansicht und optionale Folienfolge ergänzen. Präsentieren nutzt freiwilliges Folgen.",
+          "Drei Abschnitte lassen sich umsortieren. Ein Gast verlässt die Präsentation ohne die Reihenfolge oder die Objekte zu verändern."
+        ],
+        [
+          "09",
+          "Vorlagen und Teamvorlagen",
+          "Workshop",
+          "Kern",
+          "Beispielboard, Dateiimport und bearbeitbare Projektkopien.",
+          "Drei lokale Vorlagen als normale .cdraw-Dateien bereitstellen. Beim Einfügen IDs und Bindungen neu zuordnen. Teamvorlagen zunächst als Dateien austauschen.",
+          "Zweimal dieselbe Vorlage einfügen. Jede Verbindung bleibt in ihrer Kopie. Nur die zweite Kopie wird rückgängig gemacht."
+        ],
+        [
+          "10",
+          "Gemeinsames Bearbeiten und Live-Zeiger",
+          "Bestand",
+          "Kern",
+          "Bis zu acht Personen inklusive Host. Direkte Verbindung und optionales Relay. Der Host ordnet Änderungen.",
+          "Beide Wege und die bestehende Rücknahme beibehalten. Konflikte am selben Objekt sichtbar machen. Einen CRDT nur für klar belegte Konflikte separat erproben.",
+          "Direkter Gast und Relay-Gast bearbeiten parallel. Alle Kopien stimmen überein. Nach Abbruch kann der Gast sichern und erneut beitreten."
+        ],
+        [
+          "11",
+          "Kommentare, Antworten und Erwähnungen",
+          "Struktur",
+          "Kern",
+          "Notizzettel sind sichtbare Boardobjekte.",
+          "Diskussionen an Objekt-IDs oder Positionen hängen. Antworten, Erledigt-Status und lokale Hinweise für anwesende Personen ergänzen. Beim Löschen des Ziels den Verlauf als verwaist anzeigen.",
+          "Der Kommentar folgt der Form. Ein gleichnamiger Gast erhält keine falsche Erwähnung. Beim Bildexport bleiben Diskussionen außen vor."
+        ],
+        [
+          "12",
+          "Folgen und Laserpointer",
+          "Workshop",
+          "Kern",
+          "Namen, Farben, Zeiger und Bewegungsvorschau. Jeder Browser steuert seine Kamera.",
+          "Der Host bietet seine Ansicht an. Jeder Gast folgt freiwillig und kann per Schwenk oder Esc aussteigen. Eine kurze Laserspur läuft von selbst aus.",
+          "Der Laser verschwindet auch bei Paketverlust. Nach dem Ausstieg bleibt die eigene Ansicht stabil. Projektdatei und Rücknahme bleiben gleich."
+        ],
+        [
+          "13",
+          "Timer, Punktevergabe und stille Ideen",
+          "Workshop",
+          "Kern",
+          "Die Sitzung kennt die verbundenen Personen und ihren Verbindungsweg.",
+          "Zuerst Start, Pause und Ende am Host. Dann Punkte pro Runde und Platz begrenzen. Stille Ideen ausschließlich lokal halten und einzeln freigeben.",
+          "Ein später Gast sieht die Restzeit. Ein Wiederbeitritt gibt kein zusätzliches Budget. Vor Freigabe taucht keine private Idee in Vorschau, Datenverkehr, Export oder Verlauf auf."
+        ],
+        [
+          "14",
+          "Aufgabenkarten",
+          "Option",
+          "Ausbau",
+          "Text und farbige Notizen.",
+          "Notizen optional um Status, zuständige Person als Text und Fälligkeit ergänzen. Als Liste filtern und als CSV ausgeben.",
+          "Status ist auch ohne Farbe lesbar. Ein Wechsel des Anzeigenamens weist keine Aufgabe automatisch neu zu."
+        ],
+        [
+          "15",
+          "Versionsverlauf und Wiedergabe",
+          "Option",
+          "Ausbau",
+          "Lokaler Entwurf und bis zu 75 Rücknahmeschritte.",
+          "Lokale Schnappschüsse und ein begrenztes Protokoll bestätigter Änderungen ergänzen. Wiederherstellung erzeugt zuerst eine separate Kopie.",
+          "Eine frühere Fassung öffnet sich ohne den aktiven Raum zu überschreiben. Speicherfehler lassen den Dateidownload verfügbar."
+        ],
+        [
+          "16",
+          "Datenbindung, Regeln und Formeln",
+          "Diagramm",
+          "Ausbau",
+          "Beschriftungen und Stile sind statisch.",
+          "CSV mit einer Schlüsselspalte einlesen und eine Änderungsvorschau anbieten. Danach einfache Farbbereiche und eine begrenzte Formelsprache prüfen.",
+          "Eine aktualisierte Zeile ändert nur ihr Ziel. Doppelte Schlüssel und zyklische Formeln werden vor der Übernahme gemeldet."
+        ],
+        [
+          "17",
+          "Mermaid",
+          "Diagramm",
+          "Ausbau",
+          "Es gibt noch keinen Codeimport.",
+          "Mit einem kleinen dokumentierten Teil der Flowchart-Syntax beginnen. Knoten, Pfeile und Texte in eigene Objekte übersetzen. Nicht unterstützte Anweisungen auflisten.",
+          "Ein Beispiel mit einer Verzweigung ist anschließend einzeln editierbar. Eine unbekannte Direktive verändert das Board nicht."
+        ],
+        [
+          "18",
+          "draw.io, Excalidraw, BPMN, Gliffy und Visio",
+          "Diagramm",
+          "Ausbau",
+          "Beide bestehenden Importe lassen sich kombinieren. Manche Spezialformen werden vereinfacht.",
+          "Zuerst die beiden vorhandenen Wege mit mehr Referenzdateien absichern. Dann BPMN mit vorhandenen Koordinaten erproben. Gliffy und VSDX getrennt nach Beispieldateien bewerten.",
+          "Die gemischte Zeichnung bleibt editierbar. Ausgeblendete Quellinhalte bleiben beim Neuimport ausgeschlossen. Verluste stehen im Importbericht."
+        ],
+        [
+          "19",
+          "FreeMind, XMind, MindManager und RTF",
+          "Mindmap",
+          "Ausbau",
+          "Eine Baumhierarchie ist bisher kein eigener Projekttyp.",
+          "Mit eingerücktem Text und FreeMind-XML anfangen. Danach XMind nach Formatversion, anschließend RTF und MindManager mit eigenen Proben prüfen.",
+          "Titel, Reihenfolge und Tiefe bleiben erhalten. Bei einem unlesbaren Archiv wird keine halbe Map eingefügt."
+        ],
+        [
+          "20",
+          "Bilder und PDF-Seiten",
+          "Austausch",
+          "Kern",
+          "JPEG, PNG, GIF und WebP als Bild. Unterstützte PNG- und SVG-Dateien mit Zeichnungsdaten lassen sich bearbeiten.",
+          "PDF-Seiten lokal auswählen und über PDF.js mit begrenzter Auflösung als Hintergrund eines Abschnitts einfügen. Die Originaldatei bleibt lokal.",
+          "Bei Auswahl von Seite 2 wird nur diese Seite geteilt. Bei Überschreitung der Projektgröße wird eine kleinere Auflösung angeboten."
+        ],
+        [
+          "21",
+          "Office-Dateien auf dem Board",
+          "Separat",
+          "Gesondert",
+          "Bilder und Text können eingefügt werden.",
+          "Für den Start PDF, Bild und kopierte Tabellenwerte verwenden. Eine vollständige Office-Darstellung als eigenes Konvertierungsprojekt bewerten.",
+          "Bei einer nicht unterstützten Datei wird das passende Austauschformat genannt. Es findet kein automatischer Upload statt."
+        ],
+        [
+          "22",
+          "PDF, PNG, SVG und JSON",
+          "Austausch",
+          "Kern",
+          "Das Projekt ist JSON im .cdraw-Format. PNG enthält die Zeichnung.",
+          "PNG für Auswahl und Bereiche ergänzen. PDF zunächst seitenweise aus den Bereichen erzeugen. Danach einen eigenen SVG-Exporter mit Text und Pfaden entwickeln.",
+          "Ein dreiseitiges PDF folgt der Präsentationsfolge. Cursor, Laser und private Entwürfe fehlen. Das Projekt bleibt wieder editierbar."
+        ],
+        [
+          "23",
+          "Markdown, Word, PowerPoint, Visio und Rückexport",
+          "Austausch",
+          "Ausbau",
+          "Kein Rückexport in die Ursprungsformate.",
+          "Zuerst Markdown aus der Gliederung. Parallel die Rückgabe von Grundformen an draw.io und Excalidraw mit Verlustbericht planen. DOCX, PPTX und Visio erst bei belegtem Bedarf.",
+          "Die Gliederung behält ihre Tiefe. Jede zugesagte Rückgabe wird im Zielprogramm mit Formen, Texten und Verbindungen wieder geöffnet."
+        ],
+        [
+          "24",
+          "Textchat",
+          "Struktur",
+          "Kern",
+          "Die Verbindung überträgt Projektänderungen und Präsenz.",
+          "Kurze Textnachrichten mit Größenlimit in einem eigenen Sitzungsbereich anbieten. Dauerhafte Entscheidungen bewusst als Kommentar übernehmen.",
+          "Das Beenden entfernt den Chat. Nur ausdrücklich übernommene Beschlüsse bleiben in der Projektkopie."
+        ],
+        [
+          "25",
+          "Audio, Video und Bildschirmfreigabe",
+          "Option",
+          "Ausbau",
+          "Die Sitzung transportiert Zeichnungsdaten.",
+          "Zunächst eine vorhandene Konferenz parallel nutzen. Medien später als getrennte, abschaltbare Erweiterung unter Last erproben.",
+          "Der Beitritt erfordert weder Mikrofon noch Kamera. Nach verweigerter Freigabe bleibt das Zeichnen möglich."
+        ],
+        [
+          "26",
+          "Tastatur, Screenreader und Kontrast",
+          "Workshop",
+          "Kern",
+          "Tastenkürzel, beschriftete Bedienelemente und Fokusmarkierungen sind teilweise vorhanden.",
+          "Eine navigierbare Objektliste mit Namen und Aktionen ergänzen. Kontrast und fehlende Beschriftungen prüfen. In jeder Stufe Touch- und Tastaturwege mitplanen.",
+          "Eine Person findet, verschiebt und benennt eine Form ohne Maus. Fokus bleibt sichtbar. Ein manueller Screenreader-Test ergänzt die Automatik."
+        ],
+        [
+          "27",
+          "Teams, Confluence, Jira und Azure DevOps",
+          "Separat",
+          "Gesondert",
+          "Es gibt Projektdateien und temporäre Raumlinks.",
+          "Zuerst Dateien und Ergebnisberichte teilen. Für dauerhafte Registerkarten und Rücksynchronisation sind Berechtigungen, Identitäten und laufender Betrieb separat zu klären.",
+          "Ein Export enthält keine Einladung. Ein abgelaufener Raumlink wird nie als dauerhafter Dokumentlink ausgegeben."
+        ],
+        [
+          "28",
+          "Gäste, Rollen, Branding, SSO und SCIM",
+          "Separat",
+          "Gesondert",
+          "Link und QR-Code gewähren Schreibzugriff. Namen sind frei wählbar.",
+          "Lokale Gestaltung und vom Host geprüfte Sitzungsrechte sind getrennt möglich. Zentrale Anmeldung, Provisionierung, Widerruf und Aufbewahrung brauchen eine eigene Betriebsentscheidung.",
+          "Bei einem künftigen Lesemodus verwirft der Host jede verbotene Änderung, auch aus einer älteren Oberfläche. Das Weitergeben einer Kopie bleibt möglich."
+        ],
+        [
+          "29",
+          "KI und automatische Auswertung",
+          "Separat",
+          "Gesondert",
+          "Die App hat keinen KI-Dienst.",
+          "Zuerst regelbasiert nach Tags oder Farben ordnen. Modellfunktionen separat bewerten. Vor jeder Freigabe die betroffenen Inhalte zeigen.",
+          "Der normale Editor bleibt ohne Modell verfügbar. Ein abgebrochener Vorschlag sendet keine Boarddaten und erzeugt keine Änderung."
+        ],
+        [
+          "30",
+          "Mobilgeräte und Apps",
+          "Bestand",
+          "Web",
+          "Browseroberfläche mit Touch, Pinch-Zoom und Einladungslink.",
+          "Den Webzugang beibehalten. Aktionen der drei Ansichten auf kleinen Displays in einer unteren Leiste bündeln. Offline-Start und Installation erst getrennt prüfen.",
+          "Auf echten Telefonen Einladen, Hoch- und Querformat, zwei Finger, Bildschirmwechsel, erneuten Beitritt und Sicherung prüfen."
+        ]
+      ]
+    </script>
+    <script>
+      'use strict'
+      const $ = (id) => document.getElementById(id)
+      const modes = ['Whiteboard', 'Diagramm', 'Mindmap']
+      const hints = [
+        'Ideen sammeln und nach Themen ordnen. Geplant sind eine gemeinsame Uhr, ein Laser und freiwilliges Folgen.',
+        'Die Pfeile zeigen hier, welche Aufgaben zu einem Bereich gehören. Sie geben keine zeitliche Abfolge vor.',
+        'Die Äste zeigen dieselben Aufgaben. Eine bearbeitbare Gliederung und ein lokaler Fokus wären die nächsten Schritte.',
+      ]
+      const groups = [
+        ['Ort und Zeit', 'Hof reservieren', 'Regenplan machen', '#e1defe', '#6751be'],
+        ['Programm', 'Band buchen', 'Spiele sammeln', '#c7f1e5', '#137861'],
+        ['Essen und Trinken', 'Buffet planen', 'Getränke holen', '#ffe9ac', '#946014'],
+        ['Einladungen', 'Plakat gestalten', 'Gästeliste prüfen', '#fddce6', '#ad4868'],
+      ]
+      const initial = { root: 'Sommerfest' }
+      groups.forEach((g, i) => {
+        for (const [n, p] of ['topic', 'first', 'second'].entries()) initial[p + i] = g[n]
+      })
+      const labels = { ...initial }
+      const mq = matchMedia('(max-width: 650px)')
+      let mode = 0,
+        selected = 'first1'
+      const rootColor = '#493593'
+      function layout(compact) {
+        const W = compact ? 420 : 1100
+        const H = compact ? [675, 584, 648][mode] : [449, 458, 448][mode]
+        const nodes = [],
+          links = []
+        function box(id, kind, coords, i) {
+          const [cx, cy, w, h] = coords
+          const root = kind === 'root',
+            leaf = kind === 'leaf'
+          const note = mode === 0 && leaf
+          const stroke = root ? rootColor : groups[i][4]
+          const fill = root ? rootColor : leaf && !note ? '#ffffff' : groups[i][3]
+          const radius = note ? 2 : mode === 2 ? h / 2 : mode === 1 ? 6 : 11
+          const size = compact ? (root ? 22 : leaf ? 15 : 16) : root ? 25 : leaf ? 18 : 20
+          const item = {
+            id,
+            type: note ? 'note' : 'rect',
+            x: cx - w / 2,
+            y: cy - h / 2,
+            w,
+            h,
+            text: labels[id],
+            stroke,
+            fill,
+            ink: root ? '#ffffff' : '#25243b',
+            width: note ? 0 : 2,
+            size,
+            radius,
+            bold: !leaf,
+          }
+          nodes.push({ item, cx, cy, kind })
+          return nodes[nodes.length - 1]
+        }
+        function edge(a, b, turns, color, curve = false) {
+          const vertices = [[a.cx, a.cy], ...turns, [b.cx, b.cy]]
+          const anchor = (node, [x, y]) => {
+            const dx = x - node.cx,
+              dy = y - node.cy
+            const scale =
+              1 / Math.max(1, (2 * Math.abs(dx)) / node.item.w, (2 * Math.abs(dy)) / node.item.h)
+            return [node.cx + scale * dx, node.cy + scale * dy]
+          }
+          vertices[0] = anchor(a, vertices[1])
+          vertices[vertices.length - 1] = anchor(b, vertices[vertices.length - 2])
+          const xs = vertices.map((p) => p[0]),
+            ys = vertices.map((p) => p[1])
+          const x = Math.min(...xs),
+            y = Math.min(...ys)
+          const link = {
+            id: 'edge_' + b.item.id,
+            type: mode === 1 ? 'arrow' : 'line',
+            from: a.item.id,
+            to: b.item.id,
+            x,
+            y,
+            w: Math.max(...xs) - x,
+            h: Math.max(...ys) - y,
+            points: vertices.map(([px, py]) => [px - x, py - y]),
+            stroke: color,
+            width: mode === 2 ? 3 : 2,
+            curve,
+            dash: mode === 0,
+          }
+          links.push({ link, vertices })
+        }
+        const root = box(
+          'root',
+          'root',
+          mode === 2
+            ? [W / 2, H / 2, compact ? 202 : 208, compact ? 64 : 82]
+            : !compact && mode === 1
+              ? [145, H / 2, 234, 80]
+              : [W / 2, compact ? 42 : 48, compact ? 204 : 230, compact ? 55 : 60],
+        )
+        groups.forEach((g, i) => {
+          const left = i < 2,
+            top = i % 2 === 0
+          let c, a, b
+          if (!mode) {
+            const x = compact ? 105 + 210 * (i % 2) : 142 + i * 272
+            const y = compact ? 142 + 282 * Math.floor(i / 2) : 163
+            c = [x, y, compact ? 159 : 212, compact ? 54 : 56]
+            a = [x, y + (compact ? 86 : 104), compact ? 154 : 190, compact ? 63 : 76]
+            b = [x, y + (compact ? 175 : 213), compact ? 154 : 190, compact ? 63 : 76]
+          } else if (mode === 1) {
+            const y = compact ? 146 + i * 122 : 64 + i * 110
+            c = [compact ? 108 : 524, y, compact ? 143 : 218, compact ? 59 : 61]
+            a = [
+              compact ? 311 : 907,
+              y - (compact ? 29 : 25),
+              compact ? 180 : 250,
+              compact ? 47 : 40,
+            ]
+            b = [a[0], y + (compact ? 29 : 25), a[2], a[3]]
+          } else if (compact) {
+            const x = left ? 105 : 315,
+              s = top ? -1 : 1
+            c = [x, 324 + s * 103, 155, 52]
+            a = [x, 324 + s * 191, 153, 59]
+            b = [x, 324 + s * 279, 153, 59]
+          } else {
+            const y = top ? 114 : 334
+            c = [left ? 334 : 766, y, 175, 59]
+            a = [left ? 119 : 981, y - 45, 188, 57]
+            b = [a[0], y + 45, 188, 57]
+          }
+          const topic = box('topic' + i, 'topic', c, i),
+            first = box('first' + i, 'leaf', a, i),
+            second = box('second' + i, 'leaf', b, i)
+          if (mode === 1) {
+            const trunk = compact ? 15 : 344
+            const bend = compact ? 200 : 696
+            edge(
+              root,
+              topic,
+              [
+                [trunk, root.cy],
+                [trunk, c[1]],
+              ],
+              '#7a7893',
+            )
+            for (const leaf of [first, second])
+              edge(
+                topic,
+                leaf,
+                [
+                  [bend, c[1]],
+                  [bend, leaf.cy],
+                ],
+                g[4],
+              )
+          } else if (mode === 2 && !compact) {
+            for (const [p, q] of [
+              [root, topic],
+              [topic, first],
+              [topic, second],
+            ]) {
+              const mid = (p.cx + q.cx) / 2
+              edge(
+                p,
+                q,
+                [
+                  [mid, p.cy],
+                  [mid, q.cy],
+                ],
+                g[4],
+                true,
+              )
+            }
+          } else {
+            const y = mode === 2 ? (root.cy + c[1]) / 2 : compact ? c[1] : 104
+            const turns =
+              mode === 2 || !compact
+                ? [
+                    [root.cx, y],
+                    [topic.cx, y],
+                  ]
+                : [[root.cx, c[1]]]
+            edge(root, topic, turns, mode === 2 ? g[4] : '#858298', mode === 2)
+            edge(topic, first, [], g[4])
+            const outside =
+              c[0] +
+              (compact ? ((i % 2 === 0 && mode === 0) || (mode === 2 && left) ? -93 : 93) : 117)
+            edge(
+              topic,
+              second,
+              [
+                [outside, c[1]],
+                [outside, b[1]],
+              ],
+              g[4],
+            )
+          }
+        })
+        return { W, H, nodes, links }
+      }
+
+      function svg(tag, attrs = {}) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag)
+        for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value)
+        return el
+      }
+      const buttons = new Map()
+      function fitLabel(node) {
+        const px = (node.item.size * $('board').clientWidth) / (mq.matches ? 420 : 1100)
+        const button = buttons.get(node.item.id)
+        let size = Math.max(12, px)
+        button.style.fontSize = size + 'px'
+        while (
+          (button.scrollHeight > button.clientHeight + 1 ||
+            button.scrollWidth > button.clientWidth + 1) &&
+          size > 8
+        ) {
+          size -= 0.5
+          button.style.fontSize = size + 'px'
+        }
+      }
+      function select(id) {
+        selected = id
+        for (const [key, btn] of buttons) btn.setAttribute('aria-pressed', String(key === selected))
+        $('label').textContent =
+          selected === 'root'
+            ? 'Projektname'
+            : selected.startsWith('topic')
+              ? 'Themenname'
+              : 'Kartentext'
+        $('rename').value = labels[id]
+        $('reset').disabled = labels[id] === initial[id]
+      }
+      function paint() {
+        const compact = mq.matches
+        const { W, H, nodes, links } = layout(compact)
+        const panel = $('board')
+        panel.style.aspectRatio = W + '/' + H
+        panel.replaceChildren()
+        buttons.clear()
+        const lines = svg('svg', {
+          viewBox: '0 0 ' + W + ' ' + H,
+          'aria-hidden': 'true',
+          fill: 'none',
+          'stroke-width': 2,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+        })
+        panel.append(lines)
+        for (const { link: e, vertices: v } of links) {
+          const first = v[0].join(' ')
+          const d =
+            'M' +
+            first +
+            (e.curve ? ' C' : ' L') +
+            v
+              .slice(1)
+              .map((p) => p.join(' '))
+              .join(' ')
+          const path = svg('path', { d, stroke: e.stroke, 'stroke-width': e.width })
+          if (e.dash) path.setAttribute('stroke-dasharray', '5 6')
+          lines.append(path)
+          if (e.type === 'arrow') {
+            const [x, y] = v.at(-1),
+              [u, t] = v.at(-2)
+            const theta = Math.atan2(y - t, x - u)
+            const end = (s) => [x - 9 * Math.cos(theta + s), y - 9 * Math.sin(theta + s)].join(' ')
+            lines.append(
+              svg('path', {
+                d: 'M' + end(-0.52) + ' L' + x + ' ' + y + ' L' + end(0.52),
+                stroke: e.stroke,
+              }),
+            )
+          }
+        }
+        for (const node of nodes) {
+          const { item: e, kind } = node
+          const b = document.createElement('button')
+          b.dataset.kind = kind
+          b.dataset.key = e.id
+          b.textContent = e.text
+          if (e.type === 'note') b.className = 'note'
+          Object.assign(b.style, {
+            left: (e.x / W) * 100 + '%',
+            top: (e.y / H) * 100 + '%',
+            width: (e.w / W) * 100 + '%',
+            height: (e.h / H) * 100 + '%',
+          })
+          for (const [k, v] of Object.entries({
+            stroke: e.stroke,
+            fill: e.fill,
+            tone: e.ink,
+            border: e.width + 'px',
+            round: mode === 2 ? '70px' : e.radius + 'px',
+          }))
+            b.style.setProperty('--' + k, v)
+          b.onclick = () => {
+            select(e.id)
+            const field = $('rename')
+            field.focus({ preventScroll: true })
+            field.select()
+            const rect = field.getBoundingClientRect()
+            if (rect.bottom > innerHeight - 8 || rect.top < 8)
+              field.scrollIntoView({ block: 'center' })
+          }
+          buttons.set(e.id, b)
+          panel.append(b)
+        }
+        nodes.forEach(fitLabel)
+        select(selected)
+        document
+          .querySelectorAll('[data-mode]')
+          .forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === mode)))
+        $('hint').textContent = hints[mode]
+      }
+      const edit = $('rename')
+      function applyText() {
+        const value = edit.value.trim()
+        if (value) {
+          labels[selected] = value
+          buttons.get(selected).textContent = value
+          fitLabel(layout(mq.matches).nodes.find((n) => n.item.id === selected))
+        }
+        $('reset').disabled = labels[selected] === initial[selected] && value.length > 0
+      }
+      edit.addEventListener('input', applyText)
+      edit.onblur = () => {
+        edit.value = labels[selected]
+        applyText()
+      }
+      edit.onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          edit.blur()
+          buttons.get(selected).focus()
+        }
+      }
+      $('reset').onclick = () => {
+        edit.value = initial[selected]
+        applyText()
+        buttons.get(selected).focus()
+      }
+      document.querySelectorAll('[data-mode]').forEach(
+        (btn, i) =>
+          (btn.onclick = () => {
+            mode = i
+            paint()
+          }),
+      )
+      function download(name, data, type) {
+        const url = URL.createObjectURL(new Blob([data], { type }))
+        const a = document.createElement('a')
+        a.href = url
+        a.download = name
+        document.body.append(a)
+        a.click()
+        a.remove()
+        setTimeout(() => URL.revokeObjectURL(url), 20000)
+        $('message').textContent = 'Download angefordert · ' + name
+      }
+      $('download').onclick = () => {
+        // Freeze the visible layout into the file. Peers will share its world coordinates.
+        const compact = mq.matches
+        const { nodes, links } = layout(compact)
+        const items = [...links.map((x) => x.link), ...nodes.map((n) => n.item)]
+        const project = {
+          type: 'CollaborationDraw',
+          version: 1,
+          title: labels.root + ' · ' + modes[mode],
+          sketch: false,
+          items,
+        }
+        download(
+          modes[mode] + (compact ? '-hoch' : '') + '.cdraw',
+          JSON.stringify(project),
+          'application/json',
+        )
+      }
+      paint()
+      mq.addEventListener('change', paint)
+      new ResizeObserver(() => layout(mq.matches).nodes.forEach(fitLabel)).observe($('board'))
+
+      const phases = [
+        'Workshop',
+        'Struktur',
+        'Mindmap',
+        'Diagramm',
+        'Austausch',
+        'Bestand',
+        'Option',
+        'Separat',
+      ]
+      const data = JSON.parse($('data').textContent)
+      const fields = ['Heute', 'Vorschlag', 'Prüffall']
+      for (const [key, title] of [
+        ['Kern', 'Kern'],
+        ['Ausbau', 'Ausbau'],
+        ['Gesondert', 'Gesondert prüfen'],
+        ['Web', 'Mobiler Webzugang'],
+      ]) {
+        const n = data.filter((r) => r[3] === key).length
+        $('scope').append(new Option(title + ' (' + n + ')', key))
+      }
+      function textNode(tag, text) {
+        const node = document.createElement(tag)
+        node.textContent = text
+        return node
+      }
+      const items = []
+      const phaseName = (p) => (phases.indexOf(p) < 5 ? phases.indexOf(p) + 1 + ' · ' + p : p)
+      for (const p of phases) {
+        $('phase').append(new Option(phaseName(p), p))
+        for (const row of data.filter((r) => r[2] === p)) {
+          const [, title, phase, scope, ...description] = row
+          const wrapper = document.createElement('div')
+          wrapper.className = 'entry'
+          const check = document.createElement('input')
+          check.type = 'checkbox'
+          check.checked = phase === 'Workshop'
+          check.setAttribute('aria-label', title + ' auswählen')
+          check.onchange = filter
+          const label = document.createElement('label')
+          label.append(check)
+          const details = document.createElement('details')
+          const summary = document.createElement('summary')
+          const step = textNode(
+            'small',
+            phase === 'Separat' ? 'Gesondert prüfen' : phaseName(phase),
+          )
+          if (phase !== 'Separat') step.append(textNode('span', scope))
+          summary.append(step, textNode('span', title))
+          const content = document.createElement('div')
+          content.className = 'description'
+          description.forEach((value, i) =>
+            content.append(textNode('strong', fields[i]), textNode('p', value)),
+          )
+          details.append(summary, content)
+          wrapper.append(label, details)
+          $('rows').append(wrapper)
+          items.push({ row, wrapper, check, details, index: row.join(' ').toLocaleLowerCase('de') })
+        }
+      }
+      function filter() {
+        const q = $('q').value.trim().toLocaleLowerCase('de')
+        const phase = $('phase').value
+        const scope = $('scope').value
+        let shown = 0,
+          chosen = 0
+        for (const item of items) {
+          const visible =
+            (!phase || item.row[2] === phase) &&
+            (!scope || item.row[3] === scope) &&
+            item.index.includes(q) &&
+            (!$('selected').checked || item.check.checked)
+          item.wrapper.hidden = !visible
+          if (visible) shown++
+          if (item.check.checked) chosen++
+        }
+        $('results').textContent = shown + ' von ' + items.length + ' Bereichen'
+        $('picked').textContent = chosen + ' ausgewählt'
+        $('empty').hidden = shown > 0
+        $('save').disabled = !chosen
+      }
+      $('selected').onchange = filter
+      $('phase').onchange = filter
+      $('scope').onchange = filter
+      $('q').oninput = filter
+      $('suggested').onclick = () => {
+        $('phase').value = ''
+        $('scope').value = ''
+        $('q').value = ''
+        $('selected').checked = true
+        for (const item of items) item.check.checked = item.row[2] === 'Workshop'
+        filter()
+      }
+      $('save').onclick = () => {
+        const lines = [
+          '# CollaborationDraw · Auswahl für die Planung',
+          '',
+          'Die Vorschläge setzen auf dem bestehenden Editor auf. Unverändert bleiben der statische Browserbetrieb mit Three.js, beide Importwege, der gemeinsame Projektstand, die Einladung per Link und QR-Code, die Zusammenarbeit über WebRTC und Relay sowie der bisherige Dateidownload.',
+          '',
+          'Die folgende Auswahl ist ein Vorschlag. Prüfungen beschreiben das jeweilige Abnahmeziel.',
+        ]
+        for (const {
+          row: [id, title, p, scope, ...description],
+          check,
+        } of items)
+          if (check.checked) {
+            lines.push('', '## ' + id + ' · ' + title, '', scope + ' · ' + phaseName(p))
+            description.forEach((value, i) => lines.push('', '**' + fields[i] + '** · ' + value))
+          }
+        download(
+          'CollaborationDraw-Auswahl.md',
+          lines.join('\n') + '\n',
+          'text/markdown;charset=utf-8',
+        )
+      }
+      filter()
+    </script>
+  </body>
+</html>

@@ -1,0 +1,600 @@
+{
+  "type": "CollaborationDraw",
+  "version": 1,
+  "title": "Sommerfest · Diagramm",
+  "sketch": false,
+  "items": [
+    {
+      "id": "edge_topic0",
+      "type": "arrow",
+      "from": "root",
+      "to": "topic0",
+      "x": 262,
+      "y": 64,
+      "w": 153,
+      "h": 165,
+      "points": [
+        [
+          0,
+          165
+        ],
+        [
+          82,
+          165
+        ],
+        [
+          82,
+          0
+        ],
+        [
+          153,
+          0
+        ]
+      ],
+      "stroke": "#7a7893",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_first0",
+      "type": "arrow",
+      "from": "topic0",
+      "to": "first0",
+      "x": 633,
+      "y": 39,
+      "w": 149,
+      "h": 25,
+      "points": [
+        [
+          0,
+          25
+        ],
+        [
+          63,
+          25
+        ],
+        [
+          63,
+          0
+        ],
+        [
+          149,
+          0
+        ]
+      ],
+      "stroke": "#6751be",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_second0",
+      "type": "arrow",
+      "from": "topic0",
+      "to": "second0",
+      "x": 633,
+      "y": 64,
+      "w": 149,
+      "h": 25,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          63,
+          0
+        ],
+        [
+          63,
+          25
+        ],
+        [
+          149,
+          25
+        ]
+      ],
+      "stroke": "#6751be",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_topic1",
+      "type": "arrow",
+      "from": "root",
+      "to": "topic1",
+      "x": 262,
+      "y": 174,
+      "w": 153,
+      "h": 55,
+      "points": [
+        [
+          0,
+          55
+        ],
+        [
+          82,
+          55
+        ],
+        [
+          82,
+          0
+        ],
+        [
+          153,
+          0
+        ]
+      ],
+      "stroke": "#7a7893",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_first1",
+      "type": "arrow",
+      "from": "topic1",
+      "to": "first1",
+      "x": 633,
+      "y": 149,
+      "w": 149,
+      "h": 25,
+      "points": [
+        [
+          0,
+          25
+        ],
+        [
+          63,
+          25
+        ],
+        [
+          63,
+          0
+        ],
+        [
+          149,
+          0
+        ]
+      ],
+      "stroke": "#137861",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_second1",
+      "type": "arrow",
+      "from": "topic1",
+      "to": "second1",
+      "x": 633,
+      "y": 174,
+      "w": 149,
+      "h": 25,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          63,
+          0
+        ],
+        [
+          63,
+          25
+        ],
+        [
+          149,
+          25
+        ]
+      ],
+      "stroke": "#137861",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_topic2",
+      "type": "arrow",
+      "from": "root",
+      "to": "topic2",
+      "x": 262,
+      "y": 229,
+      "w": 153,
+      "h": 55,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          82,
+          0
+        ],
+        [
+          82,
+          55
+        ],
+        [
+          153,
+          55
+        ]
+      ],
+      "stroke": "#7a7893",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_first2",
+      "type": "arrow",
+      "from": "topic2",
+      "to": "first2",
+      "x": 633,
+      "y": 259,
+      "w": 149,
+      "h": 25,
+      "points": [
+        [
+          0,
+          25
+        ],
+        [
+          63,
+          25
+        ],
+        [
+          63,
+          0
+        ],
+        [
+          149,
+          0
+        ]
+      ],
+      "stroke": "#946014",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_second2",
+      "type": "arrow",
+      "from": "topic2",
+      "to": "second2",
+      "x": 633,
+      "y": 284,
+      "w": 149,
+      "h": 25,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          63,
+          0
+        ],
+        [
+          63,
+          25
+        ],
+        [
+          149,
+          25
+        ]
+      ],
+      "stroke": "#946014",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_topic3",
+      "type": "arrow",
+      "from": "root",
+      "to": "topic3",
+      "x": 262,
+      "y": 229,
+      "w": 153,
+      "h": 165,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          82,
+          0
+        ],
+        [
+          82,
+          165
+        ],
+        [
+          153,
+          165
+        ]
+      ],
+      "stroke": "#7a7893",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_first3",
+      "type": "arrow",
+      "from": "topic3",
+      "to": "first3",
+      "x": 633,
+      "y": 369,
+      "w": 149,
+      "h": 25,
+      "points": [
+        [
+          0,
+          25
+        ],
+        [
+          63,
+          25
+        ],
+        [
+          63,
+          0
+        ],
+        [
+          149,
+          0
+        ]
+      ],
+      "stroke": "#ad4868",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "edge_second3",
+      "type": "arrow",
+      "from": "topic3",
+      "to": "second3",
+      "x": 633,
+      "y": 394,
+      "w": 149,
+      "h": 25,
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          63,
+          0
+        ],
+        [
+          63,
+          25
+        ],
+        [
+          149,
+          25
+        ]
+      ],
+      "stroke": "#ad4868",
+      "width": 2,
+      "curve": false,
+      "dash": false
+    },
+    {
+      "id": "root",
+      "type": "rect",
+      "x": 28,
+      "y": 189,
+      "w": 234,
+      "h": 80,
+      "text": "Sommerfest",
+      "stroke": "#493593",
+      "fill": "#493593",
+      "ink": "#ffffff",
+      "width": 2,
+      "size": 25,
+      "radius": 6,
+      "bold": true
+    },
+    {
+      "id": "topic0",
+      "type": "rect",
+      "x": 415,
+      "y": 33.5,
+      "w": 218,
+      "h": 61,
+      "text": "Ort und Zeit",
+      "stroke": "#6751be",
+      "fill": "#e1defe",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 20,
+      "radius": 6,
+      "bold": true
+    },
+    {
+      "id": "first0",
+      "type": "rect",
+      "x": 782,
+      "y": 19,
+      "w": 250,
+      "h": 40,
+      "text": "Hof reservieren",
+      "stroke": "#6751be",
+      "fill": "#ffffff",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 18,
+      "radius": 6,
+      "bold": false
+    },
+    {
+      "id": "second0",
+      "type": "rect",
+      "x": 782,
+      "y": 69,
+      "w": 250,
+      "h": 40,
+      "text": "Regenplan machen",
+      "stroke": "#6751be",
+      "fill": "#ffffff",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 18,
+      "radius": 6,
+      "bold": false
+    },
+    {
+      "id": "topic1",
+      "type": "rect",
+      "x": 415,
+      "y": 143.5,
+      "w": 218,
+      "h": 61,
+      "text": "Programm",
+      "stroke": "#137861",
+      "fill": "#c7f1e5",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 20,
+      "radius": 6,
+      "bold": true
+    },
+    {
+      "id": "first1",
+      "type": "rect",
+      "x": 782,
+      "y": 129,
+      "w": 250,
+      "h": 40,
+      "text": "Band buchen",
+      "stroke": "#137861",
+      "fill": "#ffffff",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 18,
+      "radius": 6,
+      "bold": false
+    },
+    {
+      "id": "second1",
+      "type": "rect",
+      "x": 782,
+      "y": 179,
+      "w": 250,
+      "h": 40,
+      "text": "Spiele sammeln",
+      "stroke": "#137861",
+      "fill": "#ffffff",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 18,
+      "radius": 6,
+      "bold": false
+    },
+    {
+      "id": "topic2",
+      "type": "rect",
+      "x": 415,
+      "y": 253.5,
+      "w": 218,
+      "h": 61,
+      "text": "Essen und Trinken",
+      "stroke": "#946014",
+      "fill": "#ffe9ac",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 20,
+      "radius": 6,
+      "bold": true
+    },
+    {
+      "id": "first2",
+      "type": "rect",
+      "x": 782,
+      "y": 239,
+      "w": 250,
+      "h": 40,
+      "text": "Buffet planen",
+      "stroke": "#946014",
+      "fill": "#ffffff",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 18,
+      "radius": 6,
+      "bold": false
+    },
+    {
+      "id": "second2",
+      "type": "rect",
+      "x": 782,
+      "y": 289,
+      "w": 250,
+      "h": 40,
+      "text": "Getränke holen",
+      "stroke": "#946014",
+      "fill": "#ffffff",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 18,
+      "radius": 6,
+      "bold": false
+    },
+    {
+      "id": "topic3",
+      "type": "rect",
+      "x": 415,
+      "y": 363.5,
+      "w": 218,
+      "h": 61,
+      "text": "Einladungen",
+      "stroke": "#ad4868",
+      "fill": "#fddce6",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 20,
+      "radius": 6,
+      "bold": true
+    },
+    {
+      "id": "first3",
+      "type": "rect",
+      "x": 782,
+      "y": 349,
+      "w": 250,
+      "h": 40,
+      "text": "Plakat gestalten",
+      "stroke": "#ad4868",
+      "fill": "#ffffff",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 18,
+      "radius": 6,
+      "bold": false
+    },
+    {
+      "id": "second3",
+      "type": "rect",
+      "x": 782,
+      "y": 399,
+      "w": 250,
+      "h": 40,
+      "text": "Gästeliste prüfen",
+      "stroke": "#ad4868",
+      "fill": "#ffffff",
+      "ink": "#25243b",
+      "width": 2,
+      "size": 18,
+      "radius": 6,
+      "bold": false
+    }
+  ]
+}
