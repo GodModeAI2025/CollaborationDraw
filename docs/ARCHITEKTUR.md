@@ -21,7 +21,7 @@ Ein Board trägt die Kennung `CollaborationDraw`, Version 1, einen Titel und ein
 2. Der Host registriert die Raumkennung bei PeerJS. Der Gast verbindet sich über einen zuverlässigen WebRTC-Datenkanal und sendet den Zugangswert im ersten Datenpaket. Erst nach Prüfung sendet der Host eine Projektkopie und die Teilnehmerliste. Der Zugangswert ist kein Identitätsnachweis.
 3. Die Gäste zeigen lokale Änderungen sofort. Der Host verarbeitet Änderungen in Empfangsreihenfolge und verteilt die bestätigten Objektänderungen einschließlich der eigenen an alle Gäste. Gäste wenden offene lokale Änderungen erneut auf den bestätigten Stand an.
 4. Jeder Browser führt seine eigene Rückgängig-Liste. Eine Rücknahme überspringt Objekte, die sich seit der betreffenden Änderung bereits wieder geändert haben. Das Verfahren bietet keine zeichenweise Zusammenführung von gleichzeitig bearbeitetem Text.
-5. Zeiger und Bewegungsvorschauen sind flüchtig. Sie erscheinen weder in der Projektdatei noch im Bildexport. Das Ende der Host-Sitzung schließt die Kanäle. Der Raum wird nicht auf einem Server gespeichert.
+5. Zeiger und Bewegungsvorschauen sind flüchtig. Sie erscheinen weder in der Projektdatei noch im Bildexport. Beim Schließen eines Tabs meldet sich der Browser ab. Wenn die Abmeldung ausbleibt, erkennen die anderen Browser ausgefallene Verbindungen über regelmäßige Nachrichten. Das Ende der Host-Sitzung schließt die Kanäle. Der Raum wird nicht auf einem Server gespeichert.
 
 ## Betrieb und Grenzen
 

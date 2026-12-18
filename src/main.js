@@ -92,6 +92,7 @@ const editor = new Editor(initial, {
 $('sample').hidden = !sample
 window.addEventListener('pagehide', () => {
   if (saveTimer) saveLocal()
+  if (room.peer) room.stop()
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && saveTimer) saveLocal()

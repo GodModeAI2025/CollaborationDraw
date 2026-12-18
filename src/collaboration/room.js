@@ -23,6 +23,31 @@ export function invitation(hash) {
 const send = (c, m) => {
   if (c.open) c.send(JSON.stringify(m))
 }
+// A closed tab may disappear before the RTC channel emits a close event.
+// Count unanswered probes instead of measuring wall time while a tab sleeps.
+function monitor(c, lost) {
+  let misses = 0
+  const timer = setInterval(() => {
+    if (!c.open || misses >= 4) {
+      clearInterval(timer)
+      lost()
+      c.close()
+      return
+    }
+    misses++
+    send(c, { type: 'ping' })
+  }, 3500)
+  c.on('data', () => {
+    misses = 0
+  })
+  const stop = () => clearInterval(timer)
+  c.on('close', stop)
+  c.on('error', stop)
+}
+function isProbe(c, m) {
+  if (m.type === 'ping') send(c, { type: 'pong' })
+  return m.type === 'ping' || m.type === 'pong'
+}
 function read(data) {
   if (typeof data !== 'string' || data.length > MAX_BYTES + 4096) throw Error('Ungültige Nachricht')
   return JSON.parse(data)
@@ -150,8 +175,15 @@ export class Room {
             color: colors.find((color) => !this.users.some((u) => u.color === color)),
           }
           this.connections.set(c, user)
+          monitor(c, leave)
           send(c, { type: 'welcome', me: user, board: this.events.get() })
           this.announce()
+          return
+        }
+        if (isProbe(c, m)) return
+        if (m.type === 'leave') {
+          leave()
+          c.close()
           return
         }
         const { id } = this.connections.get(c)
@@ -194,11 +226,14 @@ export class Room {
         const m = read(data)
         if (m.type === 'welcome' && !this.online) {
           clearTimeout(this.timeout)
+          monitor(c, lost)
           this.me = m.me
           this.canonical = project(m.board.title, m.board.items)
           this.update('ready')
           this.events.set(this.canonical, true)
         } else if (this.online) {
+          if (isProbe(c, m)) return
+          if (m.type === 'end') return lost()
           if (m.type === 'users') {
             this.users = m.users
             this.events.status()
@@ -241,6 +276,10 @@ export class Room {
     else this.broadcast(m)
   }
   stop() {
+    if (this.online) {
+      if (this.host) send(this.host, { type: 'leave' })
+      else this.broadcast({ type: 'end' })
+    }
     this.attempt = token()
     clearTimeout(this.timeout)
     clearTimeout(this.retry)
