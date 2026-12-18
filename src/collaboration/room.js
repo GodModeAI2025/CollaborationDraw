@@ -30,6 +30,17 @@ const directIssue =
   'Die Direktverbindung kommt nicht zustande. Bei WLAN und Mobilfunk kann ein Relay helfen.'
 const relayIssue =
   'Der verschlüsselte Ersatzweg ist nicht erreichbar. Halte den Gastgeber-Tab offen und prüfe den Link oder versuche es erneut.'
+const relayDownloadIssue =
+  'Das Relay-Modul konnte nicht geladen werden. Prüfe den Internetzugang. Wenn das Problem bleibt, sichere deinen Stand und lade die Seite neu.'
+// A cold browser must download and compile the WASM bundle first. Only start
+// the connection deadline once that step has completed, even on a slow link.
+async function loadRelay(signal) {
+  const module = await deadline(import('./relay.js'), 60000, relayDownloadIssue).catch(() => {
+    throw Error(relayDownloadIssue)
+  })
+  signal.throwIfAborted()
+  return module
+}
 const noHost =
   'Dieser Raum ist nicht erreichbar. Bitte die Sitzung auf dem anderen Gerät offen lassen und den aktuellen Einladungslink verwenden.'
 const send = (c, m) => {
@@ -43,11 +54,20 @@ const send = (c, m) => {
 }
 // A closed tab may disappear before the RTC channel emits a close event.
 // Count unanswered probes instead of measuring wall time while a tab sleeps.
-function monitor(c, lost) {
+function monitor(c, lost, loading = () => false) {
   let misses = 0
+  const activity = () => {
+    misses = 0
+  }
+  // Both transports assemble large messages before emitting data. Bytes can
+  // still be arriving while a ping is queued behind a board or image.
+  const rtc = c.dataChannel
+  rtc?.addEventListener('message', activity)
+  if (c.route === 'relay') c.on('progress', activity)
+  c.on('data', activity)
   const timer = setInterval(() => {
-    if (!c.open || misses >= 4) {
-      clearInterval(timer)
+    if (!c.open || misses >= (loading() ? 12 : 4)) {
+      stop()
       lost()
       c.close()
       return
@@ -55,10 +75,10 @@ function monitor(c, lost) {
     misses++
     send(c, { type: 'ping' })
   }, 3500)
-  c.on('data', () => {
-    misses = 0
-  })
-  const stop = () => clearInterval(timer)
+  const stop = () => {
+    clearInterval(timer)
+    rtc?.removeEventListener('message', activity)
+  }
   c.on('close', stop)
   c.on('error', stop)
 }
@@ -136,13 +156,14 @@ export class Room {
 
     this.progress(
       automatic
-        ? 'Direktverbindung und verschlüsselter Ersatzweg werden vorbereitet …'
+        ? 'Direktverbindung wird vorbereitet und Relay-Modul geladen. Bei schwachem Empfang kann das etwas dauern …'
         : 'Der Browser meldet den Raum bei PeerJS an …',
     )
     const direct = deadline(this.openPeer(attempt), 10000, directIssue)
     const relay = automatic
-      ? deadline(
-          import('./relay.js').then(({ prepare }) =>
+      ? loadRelay(relayController.signal).then(({ prepare }) => {
+          this.progress('Der Browser meldet den Raum beim verschlüsselten Relay an …')
+          return deadline(
             prepare(relayController.signal, (c) => {
               if (this.attempt !== attempt || !this.online) {
                 c.close()
@@ -150,10 +171,10 @@ export class Room {
               }
               this.accept(c)
             }),
-          ),
-          12000,
-          relayIssue,
-        )
+            12000,
+            relayIssue,
+          )
+        })
       : Promise.resolve(null)
     const [rtcResult, relayResult] = await Promise.allSettled([direct, relay])
     if (this.attempt !== attempt) return
@@ -161,6 +182,8 @@ export class Room {
     const endpoint = relayResult.value?.id
     if (!rtc) this.stopPeer()
     if (!endpoint) relayController.abort()
+    const downloadFailed = relayResult.reason?.message === relayDownloadIssue
+    if (!rtc && downloadFailed) return this.fail(relayDownloadIssue)
     if (!rtc && !endpoint)
       return this.fail(
         automatic
@@ -176,9 +199,11 @@ export class Room {
       'ready',
       !rtc
         ? 'Nur das Relay ist erreichbar.'
-        : automatic && !endpoint
-          ? 'Relay nicht verfügbar. Dieser Link unterstützt nur direkte Verbindungen.'
-          : '',
+        : downloadFailed
+          ? 'Dieser Link funktioniert nur direkt. ' + relayDownloadIssue
+          : automatic && !endpoint
+            ? 'Relay nicht verfügbar. Dieser Link unterstützt nur direkte Verbindungen.'
+            : '',
     )
   }
   async openPeer(attempt) {
@@ -252,21 +277,20 @@ export class Room {
     this.host = null
     this.stopPeer()
     clearTimeout(this.timeout)
-    this.progress('Verbindung über das verschlüsselte Relay wird aufgebaut …')
+    this.progress('Der Browser lädt das Relay-Modul. Bei schwachem Empfang kann das etwas dauern …')
     try {
-      const channel = await deadline(
-        import('./relay.js').then(({ dial }) => dial(signal, this.join.endpoint)),
-        15000,
-        relayIssue,
-      )
+      const { dial } = await loadRelay(signal)
+      this.progress('Verbindung über das verschlüsselte Relay wird aufgebaut …')
+      const channel = await deadline(dial(signal, this.join.endpoint), 15000, relayIssue)
       if (this.attempt !== attempt) {
         channel.close()
         return
       }
       this.wireGuest(channel, attempt)
       channel.listen()
-    } catch {
-      if (this.attempt === attempt) this.fail(relayIssue)
+    } catch (error) {
+      if (this.attempt === attempt)
+        this.fail(error?.message === relayDownloadIssue ? relayDownloadIssue : relayIssue)
     }
   }
   announce() {
@@ -362,10 +386,8 @@ export class Room {
       if (!active()) return
       clearTimeout(this.timeout)
       this.progress('Verbindung steht. Das Board wird geladen …')
-      this.timeout = setTimeout(() => {
-        if (active() && !this.online)
-          this.fail('Keine Antwort beim Laden des Boards. Prüfe den Einladungslink.')
-      }, 45000)
+      // Keep the host informed even before the complete welcome arrives.
+      monitor(c, lost, () => !this.online)
       send(c, { type: 'hello', key: this.key, name: this.me.name })
     }
     const lost = () => {
@@ -392,8 +414,6 @@ export class Room {
           return
         }
         if (m.type === 'welcome' && !this.online) {
-          clearTimeout(this.timeout)
-          monitor(c, lost)
           this.me = m.me
           this.users = m.users || [this.me]
           this.canonical = project(m.board.title, m.board.items, m.board.sketch)

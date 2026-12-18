@@ -15,6 +15,17 @@ export function launch(name = engine) {
   })
 }
 
+export const blocked = () => {
+  // Simulate NATs where no direct ICE candidate pair works. No TURN configured.
+  const Native = window.RTCPeerConnection
+  if (Native)
+    window.RTCPeerConnection = class extends Native {
+      constructor(config, ...args) {
+        super({ ...config, iceTransportPolicy: 'relay' }, ...args)
+      }
+    }
+}
+
 export const errors = []
 export async function page(
   browser,

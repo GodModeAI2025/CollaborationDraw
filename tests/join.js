@@ -4,6 +4,7 @@ import {
   url,
   engine,
   launch,
+  blocked,
   page,
   errors,
   count,
@@ -18,16 +19,6 @@ import {
 const hostBrowser = await launch()
 const guestName = process.env.GUEST_BROWSER || engine
 const guestBrowser = guestName === engine ? hostBrowser : await launch(guestName)
-const blocked = () => {
-  // Simulate NATs where no direct ICE candidate pair works. No TURN configured.
-  const Native = window.RTCPeerConnection
-  if (Native)
-    window.RTCPeerConnection = class extends Native {
-      constructor(config, ...args) {
-        super({ ...config, iceTransportPolicy: 'relay' }, ...args)
-      }
-    }
-}
 const withoutRTC = () => {
   Object.defineProperty(window, 'RTCPeerConnection', { value: undefined, configurable: true })
 }

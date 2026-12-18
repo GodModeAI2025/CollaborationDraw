@@ -27,6 +27,8 @@ Mehrere Dateien werden zusammen geprüft und dann in einem Schritt hinzugefügt.
 4. Jeder Browser führt seine eigene Rückgängig-Liste. Eine Rücknahme überspringt Objekte, die sich seit der betreffenden Änderung bereits wieder geändert haben. Das Verfahren bietet keine zeichenweise Zusammenführung von gleichzeitig bearbeitetem Text.
 5. Zeiger und Bewegungsvorschauen sind flüchtig. Sie erscheinen weder in der Projektdatei noch im Bildexport. Beim Schließen eines Tabs meldet sich der Browser ab. Wenn die Abmeldung ausbleibt, erkennen die anderen Browser ausgefallene Verbindungen über regelmäßige Nachrichten. Das Ende der Host-Sitzung schließt die Kanäle. Der Raum wird nicht auf einem Server gespeichert.
 
+Für den ersten Download und die Initialisierung des WebAssembly-Moduls stehen 60 Sekunden zur Verfügung. Erst danach beginnt die Frist für das Anmelden beim Relay oder den Aufbau der Verbindung. Während das Board noch geladen wird, sendet auch der Gast regelmäßig kurze Nachrichten. Eingehende Teile eines Projekts zählen bereits vor dem Zusammensetzen als Aktivität. So bleibt eine langsame Übertragung von einem ausgefallenen Tab unterscheidbar.
+
 ## Betrieb und Grenzen
 
 Die Website liefert HTML, JavaScript, Icons, Schriften und Beispiele statisch aus. Das lokale Zeichnen benötigt nach dem Laden keine Verbindung zu PeerJS. Beim Starten einer Sitzung werden die Signalisierung und STUN genutzt. Die beteiligten Dienste und Peers können dabei Netzwerkmetadaten wie IP-Adressen erfahren. Große Bilder, viele Objekte und zahlreiche gleichzeitige Verbindungen belasten insbesondere das Gerät des Gastgebers.

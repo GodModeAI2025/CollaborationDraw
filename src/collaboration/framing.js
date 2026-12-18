@@ -11,7 +11,7 @@ export function frame(text) {
   return out
 }
 
-export async function receive(reader, onData) {
+export async function receive(reader, onData, onProgress) {
   const decoder = new TextDecoder('utf-8', { fatal: true })
   const head = new Uint8Array(4)
   let buffer = head,
@@ -39,5 +39,6 @@ export async function receive(reader, onData) {
         buffer = head
       }
     }
+    if (value.length && (used || buffer !== head)) onProgress?.()
   }
 }

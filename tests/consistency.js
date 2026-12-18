@@ -159,6 +159,46 @@ try {
   console.log(
     'Auto-fit orientation, preserved manual zoom, malformed invite, full local storage, direct-only failure and local editing',
   )
+  // Hold back only the app's local WASM download. No live services are needed.
+  const invite = '#join=' + 'a'.repeat(32) + '.' + 'b'.repeat(32) + '.' + '0'.repeat(64) + '~'
+  for (const guest of [true, false]) {
+    const cold = await page(b, {
+      address: guest ? url + invite : url,
+      init: () => {
+        Object.defineProperty(window, 'RTCPeerConnection', { value: undefined, configurable: true })
+      },
+    })
+    await cold.clock.install()
+    if (!guest) await cold.locator('#share').click()
+    const pending = Promise.withResolvers()
+    await cold.route('**/*.wasm', (route) => pending.resolve(route), { times: 1 })
+    const timer = setTimeout(() => pending.reject(Error('Missing WASM request')), 15000)
+    const [stalled] = await Promise.all([
+      pending.promise,
+      cold.locator('#connect').click(),
+    ]).finally(() => clearTimeout(timer))
+    await cold.clock.fastForward(19000)
+    await tick(cold)
+    assert.equal(
+      await cold.locator('#share').getAttribute('data-route'),
+      'connecting',
+      'Slow download must not exhaust the connection deadline',
+    )
+    if (guest) {
+      await cold.locator('#abort').click()
+      await stalled.fulfill({ status: 503, body: 'Unavailable' })
+      await cold.locator('#connect').waitFor()
+      assert.equal(await cold.locator('#share').getAttribute('data-route'), 'idle')
+    } else {
+      await stalled.fulfill({ status: 503, body: 'Unavailable' })
+      await cold.locator('#note[role=alert]').waitFor()
+      assert.match(await cold.locator('#note').innerText(), /Relay-Modul/)
+    }
+    await cold.close()
+  }
+  console.log(
+    'Cold relay download has its own deadline, supports cancellation and shows download errors',
+  )
   assert.deepEqual(errors, [])
 } finally {
   await b.close()

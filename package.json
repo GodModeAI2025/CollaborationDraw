@@ -15,6 +15,7 @@
     "test:browser": "node tests/browser.js && node tests/controls.js && node tests/gestures.js && node tests/imports.js && node tests/layout.js && node tests/consistency.js",
     "test:live": "node tests/live.js",
     "test:capacity": "node tests/capacity.js",
+    "test:slow": "node tests/slow.js",
     "test:preview": "node scripts/test-preview.js",
     "test:reference": "node tests/reference.js",
     "test:join": "node tests/join.js"

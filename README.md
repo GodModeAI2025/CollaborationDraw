@@ -41,7 +41,7 @@ Die Konvertierung ist eine Annäherung. Mehrere Seiten liegen nebeneinander, Gru
 
 1. Sichere das Projekt. Lade die Seite beim Gastgeber neu, starte die Sitzung im automatischen Modus und warte, bis **Relay verfügbar** erscheint. Bleibt nur die Direktverbindung verfügbar, prüfe die Netzfreigaben und versuche es erneut.
 2. Teile den **neuen** Link oder den QR-Code. Frühere Einladungen enthalten keinen Relay-Zugang. Alternativ kann der Gast über **Einladen → Einladungslink einfügen** den vollständigen Link einfügen.
-3. Lass den Gastgeber-Tab aktiv. Wähle auf dem anderen Gerät bei Bedarf **Direkt über das Relay beitreten**. Der Dialog schließt sich, sobald das Board angekommen ist. In der Teilnehmerliste steht der tatsächliche Verbindungsweg.
+3. Lass den Gastgeber-Tab aktiv. Beim ersten Beitritt kann der Download des Relay-Moduls bei schwachem Empfang einige Zeit dauern. Wähle auf dem anderen Gerät bei Bedarf **Direkt über das Relay beitreten**. Der Dialog schließt sich, sobald das Board angekommen ist. In der Teilnehmerliste steht der tatsächliche Verbindungsweg.
 4. Falls der Host den Raum beendet hat, brauchst du einen neuen Link. Wenn das Netz sowohl WebRTC als auch den Zugriff auf das Relay sperrt, ist kein Beitritt möglich.
 
 ## Steuerung
@@ -94,9 +94,10 @@ npm run test:browser
 npm run test:live
 npm run test:join
 npm run test:capacity
+npm run test:slow
 ```
 
-Die drei Sitzungstests verwenden ausschließlich Beispieldaten und öffnen vorübergehende Räume über die öffentlichen Dienste. Mit `BOARD_URL` prüfen die Browsertests einen veröffentlichten Build. Mit `BROWSER=webkit` oder `BROWSER=firefox` lässt sich nach Installation der jeweiligen Playwright-Browser die Engine wechseln. `GUEST_BROWSER` wählt beim Beitrittstest separat den Gastbrowser. Der optionale Kapazitätstest nutzt immer Chromium und öffnet kurzzeitig neun isolierte Browserprofile auf demselben Gerät.
+Die vier Sitzungstests verwenden ausschließlich Beispieldaten und öffnen vorübergehende Räume über die öffentlichen Dienste. Mit `BOARD_URL` prüfen die Browsertests einen veröffentlichten Build. Mit `BROWSER=webkit` oder `BROWSER=firefox` lässt sich nach Installation der jeweiligen Playwright-Browser die Engine wechseln. `GUEST_BROWSER` wählt beim Beitrittstest separat den Gastbrowser. Die optionalen Tests für Kapazität und langsame Verbindungen verwenden Chromium. Der erste öffnet kurzzeitig neun isolierte Browserprofile auf demselben Gerät. Der zweite simuliert einen langsamen Download und einen verzögerten Boardtransfer.
 
 ## Lizenz
 

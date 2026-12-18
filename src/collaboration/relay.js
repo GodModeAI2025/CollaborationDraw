@@ -24,9 +24,15 @@ class RelayChannel {
     this.events.addEventListener(type, (ev) => fn(ev.detail))
   }
   listen() {
-    receive(this.stream.readable.getReader(), (data) => {
-      if (this.open) this.events.dispatchEvent(new CustomEvent('data', { detail: data }))
-    }).then(
+    receive(
+      this.stream.readable.getReader(),
+      (data) => {
+        if (this.open) this.events.dispatchEvent(new CustomEvent('data', { detail: data }))
+      },
+      () => {
+        if (this.open) this.events.dispatchEvent(new Event('progress'))
+      },
+    ).then(
       () => this.close(),
       () => this.close(),
     )

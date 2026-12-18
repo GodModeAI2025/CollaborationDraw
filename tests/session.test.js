@@ -26,6 +26,7 @@ test('legacy, automatic and relay-only invitations survive encoding and paste', 
     assert.equal(pastedInvite(s), null)
   }
 })
+
 function reader(chunks) {
   return new ReadableStream({
     start(c) {
@@ -49,7 +50,13 @@ test('relay receives complete UTF-8 messages across arbitrary header and payload
   }
   for (const frames of [[all], chunks]) {
     const results = []
-    await receive(reader(frames), (x) => results.push(x))
+    let partial = 0
+    await receive(
+      reader(frames),
+      (x) => results.push(x),
+      () => partial++,
+    )
+    assert.equal(partial > 0, frames.length > 1)
     assert.deepEqual(results, texts)
   }
 })
@@ -168,3 +175,45 @@ test('host confirms edits by connection identity and isolates invalid messages',
     r.stop()
   }
 })
+
+for (const route of ['direct', 'relay']) {
+  test(route + ' remains live while receiving fragments and times out on real silence', (t) => {
+    t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] })
+    const server = host()
+    const client = host()
+    const tx = new Channel(),
+      rx = new Channel()
+    tx.route = rx.route = route
+    if (route === 'direct') rx.dataChannel = new EventTarget()
+    client.join = auto
+    client.usingRelay = route === 'relay'
+    try {
+      server.accept(tx)
+      client.wireGuest(rx, client.attempt)
+      tx.receive(rx.sent.shift())
+      const welcome = tx.sent.shift()
+      assert.equal(welcome.type, 'welcome')
+      const fragment = () => {
+        // Only one direction is busy. The receiver can still send keepalives.
+        if (route === 'direct') rx.dataChannel.dispatchEvent(new Event('message'))
+        else rx.emit('progress')
+        t.mock.timers.tick(3500)
+        for (const m of rx.sent.splice(0)) tx.receive(m)
+        assert.ok(tx.open && rx.open, 'An active transfer must keep both peers connected')
+      }
+      for (let i = 0; i < 17; i++) fragment()
+      assert.equal(client.online, false)
+      rx.receive(welcome)
+      assert.equal(client.online, true)
+      assert.deepEqual(client.events.get(), server.events.get())
+      for (let i = 0; i < 8; i++) fragment()
+      for (let i = 0; i < 6; i++) t.mock.timers.tick(3500)
+      assert.equal(server.users.length, 1)
+      assert.equal(client.state, 'error')
+      assert.equal(rx.open, false)
+    } finally {
+      client.stop()
+      server.stop()
+    }
+  })
+}
