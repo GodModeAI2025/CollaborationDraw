@@ -1,6 +1,6 @@
-# CollaborationDraw auf dem Canvas-Branch
+# Whiteboard, Mindmap und Diagramm in CollaborationDraw
 
-Der [Vorschlag](README.md) und die [Funktionsliste](UMFANG.md) beschreiben den Ausgangspunkt. Hier steht, was auf diesem Branch tatsächlich umgesetzt wurde. Die GitHub-Pages-Veröffentlichung bleibt an `main` gebunden.
+Der [Vorschlag](README.md) und die [Funktionsliste](UMFANG.md) beschreiben den Ausgangspunkt. Die fünf Schritte sind im [Browsereditor](https://godmodeai2025.github.io/CollaborationDraw/) verfügbar. Im [Beispielprojekt Sommerfest](https://godmodeai2025.github.io/CollaborationDraw/examples/sommerfest.cdraw) zeigen drei Folien, wie sich die Funktionen kombinieren lassen.
 
 ## 1 · Workshop
 
@@ -72,6 +72,8 @@ Präsenz, ungesicherter Raumchat und unveröffentlichte Ideen gehören zu keinem
 **Ergebnis der fünften Stufe.** 70 Node-Tests, Build, Browser- und Referenzprüfungen, sechs Beispiele, Beitritt, Wiederbeitritt, acht Plätze, beide Übertragungswege und gedrosselte Sitzung bestanden. Die Prüfung deckt auch die bisherige Stilumschaltung, Touch-Gesten, die 2D-Ausweichdarstellung und 28 Fenstergrößen ab. Die automatischen Prüfungen mit axe-core fanden in 33 Ansichten keine Verstöße gegen die geprüften Regeln. In Chromium, WebKit und Firefox wurden die neuen Formate auch unter dem Unterpfad `/CollaborationDraw/` geprüft. Der Arbeitsbereich lief außerdem in Edge. Korrigiert wurden unter anderem die Übergabe eingebetteter Bilder an draw.io, die Kameraposition bei geöffnetem Seitenbereich und die Anzeige gebundener Werte bei ausgeblendeter Quelltabelle.
 
 **Gemeinsame Sitzung.** In einem Raum mit einem direkten Gast und einem Gast über das Relay gab der erste Gast zwei Abschnitte als PDF aus. Der zweite teilte nur die ausgewählte Seite. Nach der Rücknahme war das Projekt wieder identisch. Beim Beenden sicherten beide Gäste dieselben 86 Objekte. Ihre lokalen Entwürfe blieben unberührt. Bei gesperrtem Direktweg wechselten Chrome und WebKit in beiden Richtungen nach rund fünf Sekunden auf das öffentliche Test-Relay. Bei gedrosseltem Moduldownload brauchte der Beitritt in Chromium rund 24 Sekunden. Das sind einzelne Messungen in getrennten Browserprofilen auf einem Rechner.
+
+**Gemeinsames Beispiel.** Das Sommerfest verbindet die Mindmap mit zwei importierten Zeichnungen und einer Einkaufstabelle. Der zusätzliche Test mit 66 Objekten und drei Abschnitten erhöht die Zahl der Node-Tests auf 71. Über **Projekt öffnen** bleibt die Startfolie erhalten. Mit **Importieren** lässt sich das Beispiel in ein bestehendes Board einfügen.
 
 **Mischbetrieb.** Der [Test mit dem bisherigen Editor](../TESTS.md) bestätigte gemeinsame Bearbeitung in beiden Gastgeberrollen. Ein inkompatibler Import blieb ohne Änderung am Projekt. Nach dem Wechsel zur erweiterten Struktur erhielt ein neuer Gast alle 77 Objekte. Der ältere Editor erhielt keine unvollständige Kopie.
 

@@ -1,14 +1,10 @@
 # CollaborationDraw
 
-**[Die fünf Schritte im Editor](docs/canvas/UMSETZUNG.md)** · [Funktionsvergleich](docs/VERGLEICH.md) · [Prüfprotokoll](docs/TESTS.md) · [Beispiele](public/examples/) · [Mobilansicht](docs/canvas/Mobil.png) · [Technik](docs/ARCHITEKTUR.md)
-
-> **Vorschau auf `konzept/canvas-integration`**
->
-> Dieser Zweig enthält Whiteboard, Mindmap und Diagramm im selben Browserprojekt. Die [veröffentlichte Seite](https://godmodeai2025.github.io/CollaborationDraw/) verwendet weiterhin den Stand von `main`. Für die neuen Funktionen diesen Branch [lokal starten](#lokal-entwickeln).
+**[Im Browser öffnen](https://godmodeai2025.github.io/CollaborationDraw/)** · [Bedienung](docs/canvas/UMSETZUNG.md) · [Funktionsvergleich](docs/VERGLEICH.md) · [Prüfprotokoll](docs/TESTS.md) · [Beispiele](public/examples/) · [Mobilansicht](docs/canvas/Mobil.png) · [Technik](docs/ARCHITEKTUR.md)
 
 Importiere eine Prozesszeichnung aus draw.io und eine Skizze aus Excalidraw auf dasselbe Board. Verbinde die Formen mit Pfeilen, ergänze Notizen und lade andere per Link oder QR-Code ein. Alle sehen die Änderungen und die farbigen Mauszeiger der anderen. Die App läuft ohne Anmeldung direkt im Browser.
 
-[![Die bearbeitbare Sommerfest-Mindmap mit Gliederung im geöffneten Arbeitsbereich](docs/canvas/Arbeitsbereich.png)](docs/canvas/UMSETZUNG.md)
+[![Die bearbeitbare Sommerfest-Mindmap mit Gliederung im geöffneten Arbeitsbereich](docs/canvas/Arbeitsbereich.png)](https://godmodeai2025.github.io/CollaborationDraw/)
 
 ## Drei Ansichten für dieselben Objekte
 
@@ -18,11 +14,19 @@ Der Ansichtswechsel bleibt persönlich. Erst eine bestätigte Bearbeitung änder
 
 ## In einer Minute ausprobieren
 
-1. **[Den Branch starten](#lokal-entwickeln)** und die angezeigte Adresse im Browser öffnen. Das Beispiel lässt sich sofort bearbeiten. Mit **Leer starten** beginnst du auf einer leeren Fläche.
+1. **[CollaborationDraw öffnen](https://godmodeai2025.github.io/CollaborationDraw/)**. Das Beispiel lässt sich sofort bearbeiten. Mit **Leer starten** beginnst du auf einer leeren Fläche.
 2. **Importieren** öffnet die Dateiauswahl. Wähle eine oder mehrere Zeichnungen oder ziehe sie auf das Board. Zum Ausprobieren gibt es [einen Ablauf](https://godmodeai2025.github.io/CollaborationDraw/examples/ablauf.drawio) und [eine Skizze](https://godmodeai2025.github.io/CollaborationDraw/examples/skizze.excalidraw). Der erste Import ersetzt das unveränderte Beispiel. Weitere Dateien erscheinen daneben.
 3. **Präzise** und **Skizze** gelten für die **Auswahl**. Drücke **Esc** für das ganze **Board**. Mit aktivem Zeichenwerkzeug gilt die Änderung für **neue** Objekte. Fotos und Illustrationen behalten ihr Aussehen. Beschrifte Objekte per Doppelklick oder Doppeltipp. Ziehe einen Pfeil von einer Form zur anderen. Verschiebe anschließend die Form.
 4. **Einladen → Automatisch verbinden → Sitzung starten** erzeugt einen Link und einen QR-Code. Teile sie nur mit Personen, die das ganze Board lesen, verändern und speichern dürfen. Die Gäste geben einen Anzeigenamen ein und wählen **Beitreten**.
 5. Lass den Gastgeber-Tab geöffnet. **Einladen bzw. Live → Sitzung beenden** schließt den Raum. Sichere das Projekt über das Menü beim Boardnamen als `.cdraw`. Später kannst du es wieder öffnen und mit einem neuen Link teilen.
+
+### Ein Teamprojekt ausprobieren
+
+Lade das [Beispielprojekt Sommerfest](https://godmodeai2025.github.io/CollaborationDraw/examples/sommerfest.cdraw) herunter. Sichere einen vorhandenen Entwurf. Wähle im Menü beim Boardnamen **Projekt öffnen** und dann die Datei. Über **W → Folien → Präsentation starten** gelangst du zu den drei Abschnitten.
+
+1. Ergänze einen Ast in der Mindmap. Unter **Team** findest du die offene Frage zum Regenplan.
+2. Ziehe die Skizze „Feedback“ aus Excalidraw an eine andere Stelle. Der Pfeil vom Knoten „Test“ aus draw.io bleibt verbunden. Drücke Esc, um die Auswahl aufzuheben. In einer gemeinsamen Sitzung könnt ihr nun über die drei Notizen abstimmen.
+3. Ändere in der Einkaufstabelle die Anzahl der Becherpackungen von 6 auf 8. Das Ergebnis springt von 72 auf 96 und die Anzeige wird grün.
 
 ## Was wird übernommen?
 
@@ -53,7 +57,7 @@ Die Konvertierung ist eine Annäherung. Mehrere draw.io-Seiten und Excalidraw-Fr
 ### Wenn der Beitritt zwischen WLAN und Mobilfunk scheitert
 
 1. Sichere das Projekt. Lade die Seite beim Gastgeber neu, starte die Sitzung im automatischen Modus und warte, bis **Relay verfügbar** erscheint. Bleibt nur die Direktverbindung verfügbar, prüfe die Netzfreigaben und versuche es erneut.
-2. Teile den **neuen** Link oder den QR-Code. Frühere Einladungen enthalten keinen Relay-Zugang. Alternativ kann der Gast über **Einladen → Einladungslink einfügen** den vollständigen Link einfügen.
+2. Teile den **neuen** Link oder den QR-Code. Ein Link aus einer beendeten Sitzung ist ungültig. Wenn der Gast noch eine alte Editorversion geöffnet hat, sollte er vor dem Beitritt seinen Entwurf sichern und die Seite neu laden. Alternativ kann der Gast über **Einladen → Einladungslink einfügen** den vollständigen Link einfügen.
 3. Lass den Gastgeber-Tab aktiv. Beim ersten Beitritt kann der Download des Relay-Moduls bei schwachem Empfang einige Zeit dauern. Wähle auf dem anderen Gerät bei Bedarf **Direkt über das Relay beitreten**. Der Dialog schließt sich, sobald das Board angekommen ist. In der Teilnehmerliste steht der tatsächliche Verbindungsweg.
 4. Falls der Host den Raum beendet hat, brauchst du einen neuen Link. Wenn das Netz sowohl WebRTC als auch den Zugriff auf das Relay sperrt, ist kein Beitritt möglich.
 

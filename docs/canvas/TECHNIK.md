@@ -4,7 +4,7 @@
 
 ## Was erhalten bleibt
 
-Alle Erweiterungen setzen am [geprüften Ausgangsstand](https://github.com/GodModeAI2025/CollaborationDraw/commit/c69b3d6c65bf217c14934bc0ac55e06cc6a304a8) an. Hier steht der ursprüngliche technische Entwurf. Die [Umsetzung](UMSETZUNG.md) beschreibt den inzwischen erreichten Stand des Branches.
+Alle Erweiterungen setzen am [geprüften Ausgangsstand](https://github.com/GodModeAI2025/CollaborationDraw/commit/c69b3d6c65bf217c14934bc0ac55e06cc6a304a8) an. Hier steht der ursprüngliche technische Entwurf. Die [Umsetzung](UMSETZUNG.md) beschreibt den Funktionsumfang des Editors.
 
 | Bestehender Baustein | Ergänzung | Bedingung für die Übernahme |
 |---|---|---|

@@ -57,10 +57,10 @@ npm run test:capacity
 npm run test:slow
 ```
 
-Die Referenzdateien und der Befehl für `test:reference` stehen in der [bestehenden Testanleitung](../TESTS.md#wiederholen). Ob der Branch ausschließlich Vorschlagsdateien verändert, lässt sich vom Projektordner aus prüfen.
+Die Referenzdateien und der Befehl für `test:reference` stehen in der [bestehenden Testanleitung](../TESTS.md#wiederholen). Der folgende Vergleich prüft, dass der ursprüngliche Konzept-Commit ausschließlich Vorschlagsdateien änderte.
 
 ```sh
-git diff --exit-code c69b3d6 HEAD -- . ':(exclude)docs/canvas/**'
+git diff --exit-code c69b3d6 cbbd851 -- . ':(exclude)docs/canvas/**'
 ```
 
 ## Was am echten Gerät offen bleibt

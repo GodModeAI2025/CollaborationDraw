@@ -6,7 +6,7 @@
 
 **Empfehlung.** Zuerst Workshops im bestehenden Raum erleichtern. Anschließend die gemeinsame Struktur aufbauen, die Abschnitte, Mindmaps und Diagramme brauchen. Ein Moduswechsel soll niemandem die Zeichnung verschieben. Das Team entscheidet ausdrücklich, wann es ein neues Layout übernimmt.
 
-**[Stand der Umsetzung und Tests](UMSETZUNG.md)** · Die folgende Empfehlung beschreibt das ursprüngliche Konzept. Der Branch entwickelt den Editor auf dieser Grundlage weiter. Die interaktive Vorschau ist eine eigenständige Entscheidungshilfe. Der veröffentlichte Editor läuft weiterhin auf dem Stand von `main`.
+**[Stand der Umsetzung und Tests](UMSETZUNG.md)** · Die folgende Empfehlung beschreibt das ursprüngliche Konzept. Die Vorschau zeigt den damaligen Entwurf. Im [Editor](https://godmodeai2025.github.io/CollaborationDraw/) lässt sich das [gemeinsame Teamprojekt](../../public/examples/sommerfest.cdraw) mit drei Abschnitten öffnen und bearbeiten.
 
 **Was jede Erweiterung erhalten muss.** Ein gemeinsames Projekt im Browser, Three.js mit 2D-Ausweichdarstellung, beide Importwege und der statische Build mit Node.js und Vite. Einladungen über Link und QR-Code, gleichzeitiges Bearbeiten mit eigenen Zeigern, WebRTC und Relay bleiben Teil desselben Raums. Für die ersten Workshop-Funktionen reicht das bestehende Dateiformat.
 
@@ -35,7 +35,7 @@ Bleibt „Band buchen“ dasselbe Objekt, können Kommentare, Zuständigkeiten u
 | Zuständigkeiten ordnen | [Diagramm](beispiele/Diagramm.cdraw) | [Diagramm für schmale Bildschirme](beispiele/Diagramm-hoch.cdraw) |
 | Aufgaben gliedern | [Mindmap](beispiele/Mindmap.cdraw) | [Mindmap für schmale Bildschirme](beispiele/Mindmap-hoch.cdraw) |
 
-Jede Datei ist eine eigenständige Momentaufnahme mit 13 Themen und 12 gebundenen Verbindungen. Wer mehrere Dateien importiert, erhält getrennte Kopien mit neuen IDs. Die spätere Anwendung soll dieselben Inhalte aus verschiedenen Blickwinkeln zeigen. Die lokale Vorschau demonstriert diesen Wechsel. Eine dort geänderte Beschriftung wird erst durch den Dateiexport übernommen.
+Jede Datei ist eine eigenständige Momentaufnahme mit 13 Themen und 12 gebundenen Verbindungen. Wer mehrere Dateien importiert, erhält getrennte Kopien mit neuen IDs. Im Editor wechselt die Arbeitsweise für dieselben Objekte. In der Konzeptvorschau wechselt zusätzlich die Anordnung. Eine dort geänderte Beschriftung wird erst durch den Dateiexport übernommen.
 
 ## Was zum Kern gehört
 

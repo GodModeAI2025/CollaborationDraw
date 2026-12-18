@@ -1,12 +1,12 @@
-# Funktionsvergleich für den Canvas-Branch
+# CollaborationDraw im Vergleich mit draw.io und Excalidraw
 
-Stand 18. Dezember 2026 · [Veröffentlichte Version auf main](https://godmodeai2025.github.io/CollaborationDraw/) · [Stand des Branches](canvas/UMSETZUNG.md) · [Bedienung](../README.md) · [Prüfprotokoll](TESTS.md)
+Stand 18. Dezember 2026 · [Im Browser öffnen](https://godmodeai2025.github.io/CollaborationDraw/) · [Funktionsumfang](canvas/UMSETZUNG.md) · [Bedienung](../README.md) · [Prüfprotokoll](TESTS.md)
 
-Die Stärke von CollaborationDraw ist der gemeinsame Arbeitsablauf. Ein Team kann eine Prozesszeichnung aus draw.io und eine Skizze aus Excalidraw zusammenführen, einzelne Objekte weiterbearbeiten und per Link gemeinsam daran arbeiten. Der Canvas-Branch kann Grundformen, ihre Beschriftungen und gebundene Pfeile wieder als bearbeitbare Dateien für beide Quellprogramme ausgeben.
+Die Stärke von CollaborationDraw ist der gemeinsame Arbeitsablauf. Ein Team kann eine Prozesszeichnung aus draw.io und eine Skizze aus Excalidraw zusammenführen, einzelne Objekte weiterbearbeiten und per Link gemeinsam daran arbeiten. CollaborationDraw kann Grundformen, ihre Beschriftungen und gebundene Pfeile wieder als bearbeitbare Dateien für beide Quellprogramme ausgeben.
 
 ## Was wird verglichen?
 
-Von 30 Vergleichsaufgaben deckt dieser Zweig 6 im beschriebenen Umfang ab, 21 teilweise und 3 bisher gar nicht. Diese Gegenüberstellung verwendet andere Kategorien als der [Canvas-Vorschlag](canvas/UMFANG.md). Die Bewertung bezieht sich auf den Browsereditor dieses Branches. Die Spalten zu den Quellprogrammen beruhen auf dem ursprünglichen Vergleich.
+Von 30 Vergleichsaufgaben deckt CollaborationDraw 6 im beschriebenen Umfang ab, 21 teilweise und 3 bisher gar nicht. Diese Gegenüberstellung verwendet andere Kategorien als der [Canvas-Vorschlag](canvas/UMFANG.md). Die Spalten zu den Quellprogrammen beruhen auf dem ursprünglichen Vergleich.
 
 - Bei **draw.io** unterscheiden sich der [veröffentlichte Quellcode](https://github.com/jgraph/drawio#scope) und die [angebotenen Integrationen](https://www.drawio.com/docs/features/). Die Online-Zusammenarbeit hängt unter anderem vom Speicheranbieter ab.
 - **Excalidraw** hat einen [einbettbaren Editor und eine eigene Web-App](https://github.com/excalidraw/excalidraw#features). Funktionen des kostenpflichtigen [Excalidraw+](https://plus.excalidraw.com/pricing) sind separat markiert.

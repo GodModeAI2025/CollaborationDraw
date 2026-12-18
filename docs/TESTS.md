@@ -2,7 +2,9 @@
 
 Stand 18. Dezember 2026 · [App](https://godmodeai2025.github.io/CollaborationDraw/) · [Funktionen und Lücken](VERGLEICH.md) · [Testquellcode](../tests/)
 
-## Prüfung auf dem Canvas-Branch
+## Prüfung der drei Arbeitsweisen
+
+Der Produktionsbuild lief in Chromium, Chrome, Edge, Firefox und WebKit durch alle Bedien- und Referenzprüfungen. In jeder Browservariante meldete axe-core für 33 Ansichten keine Verstöße gegen die geprüften Regeln. Der zusätzliche [Beispieltest](../tests/example.test.js) öffnet das [Sommerfest](../public/examples/sommerfest.cdraw) mit 66 Objekten und prüft Themen, Anschlüsse und berechnete Mengen. Das Beispiel wurde auch als Projektdatei und als PDF mit drei Seiten ausgegeben.
 
 Der [Bericht der fünf Schritte](canvas/UMSETZUNG.md) beschreibt den zusätzlichen Prüfumfang und die Grenzen. `npm run test:preview` führt nach dem Build die bisherigen Browserprogramme, den Arbeitsbereich und die automatischen Prüfungen mit axe-core auf einem temporären lokalen Port aus. Hier wird keine Sitzung gestartet. Auf einem eigenen Vorschauport lassen sich die Gruppen auch einzeln mit `test:browser`, `test:workspace` und `test:accessibility` ausführen.
 
@@ -10,7 +12,7 @@ Der zusätzliche Netztest `npm run test:team` verbindet einen Host mit einem dir
 
 ### Bisherigen und neuen Editor gemeinsam prüfen
 
-Für diese optionale Prüfung zwei getrennte Vorschauen mit den gebauten Dateien starten. Auf Port 4173 läuft der Canvas-Branch und auf Port 4174 der Ausgangsstand `c69b3d6`. Der Test verwendet zwei temporäre WebRTC-Räume mit Beispieldaten. Beide Versionen übernehmen je einmal die Gastgeberrolle.
+Für diese optionale Prüfung zwei getrennte Vorschauen mit den gebauten Dateien starten. Auf Port 4173 läuft der aktuelle Editor und auf Port 4174 der Ausgangsstand `c69b3d6`. Der Test verwendet zwei temporäre WebRTC-Räume mit Beispieldaten. Beide Versionen übernehmen je einmal die Gastgeberrolle.
 
 ```sh
 BOARD_URL=http://127.0.0.1:4173/ PREVIOUS_BOARD_URL=http://127.0.0.1:4174/ npm run test:versions
@@ -18,7 +20,7 @@ BOARD_URL=http://127.0.0.1:4173/ PREVIOUS_BOARD_URL=http://127.0.0.1:4174/ npm r
 
 Der Gast dupliziert 37 Objekte. Beide Downloads müssen übereinstimmen. Der neue Editor verweigert den Wechsel zum erweiterten Format, solange die frühere Version im Raum ist. Wenn der ältere Gast gegangen ist, ergänzt der aktuelle Host zwei Themen und einen Pfeil. Der frühere Gast erhält beim erneuten Versuch keine Projektdaten. Ein neuer Gast erhält alle 77 Objekte. Die frühere Oberfläche kennt den neuen Ablehnungsgrund noch nicht und kann deshalb einen allgemeinen Linkfehler anzeigen.
 
-## Ergebnis und Reichweite des Ausgangsstands auf main
+## Ergebnis und Reichweite des Ausgangsstands `c69b3d6`
 
 Der lokale Produktionsbuild wurde mit Playwright in getrennten Profilen geprüft. Die sechs Prüfprogramme für die Oberfläche bestanden in Chromium, Google Chrome, Microsoft Edge, Firefox und WebKit. Drei dieser Browser verwenden dieselbe Chromium-Technik. Die Tests für die Oberfläche verwenden lokale Testdaten. Die vier separaten Sitzungstests verwenden vorübergehende Räume mit Beispieldaten.
 
@@ -46,7 +48,7 @@ Der lokale Produktionsbuild wurde mit Playwright in getrennten Profilen geprüft
 | Wiederbeitritt | WebRTC-Verbindung eines Gastes gezielt getrennt, letzten Stand gesichert und am Host weitergezeichnet. Über „Erneut versuchen“ kam der Gast zurück und erhielt die neue Änderung. | Bestanden. Die Kopie entsprach dem Stand vor der Trennung. |
 | Störungen | Fehlerhafter und abgelaufener Link, falscher Zugangswert, Gast schließt den Tab, Host beendet die Sitzung, letzten Stand sichern und danach offline lokal arbeiten | Bestanden. Beim Beenden der vollen Sitzung erhielten alle sieben Gäste eine Meldung. |
 
-## Gegenprüfung auf GitHub Pages
+## Frühere Gegenprüfung auf GitHub Pages
 
 Am 18. Dezember wurden [die öffentliche Seite](https://godmodeai2025.github.io/CollaborationDraw/) und der [lokal gebaute Editor](https://github.com/GodModeAI2025/CollaborationDraw/commit/c6a22183602955fddad99a0963143a838131e851) verglichen. Alle 15 ausgelieferten Dateien stimmten bytegenau überein. Die sechs Oberflächenprüfungen in Chromium, der Abgleich der Originalformate und eine Live-Sitzung mit direktem und vermitteltem Gast bestanden auch auf der öffentlichen Seite. In einem weiteren Durchlauf war die direkte Verbindung absichtlich ausgeschlossen. Von Chrome zu WebKit mit mobiler Ansicht dauerte der automatische Beitritt einschließlich der Übernahme von 74 Objekten rund 5,6 Sekunden. In der Gegenrichtung von WebKit zu Chrome waren es rund 5,4 Sekunden. Beides sind Einzelmessungen im Testnetz.
 
