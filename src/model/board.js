@@ -1,0 +1,182 @@
+export const uid = () => crypto.randomUUID()
+export const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
+export const pathTypes = ['pen', 'arrow', 'line']
+export const shapes = [
+  'rect',
+  'diamond',
+  'ellipse',
+  'note',
+  'text',
+  ...pathTypes,
+  'image',
+  'illustration',
+]
+export const MAX_ITEMS = 3000
+export const MAX_BYTES = 8 * 1024 * 1024
+export const inks = ['#28273e', '#6d50da', '#2271bb', '#08866e', '#dc524f', '#d58318', '#ffffff']
+export const fills = [
+  'transparent',
+  '#e5dcff',
+  '#cfe6ff',
+  '#bff1df',
+  '#ffd5de',
+  '#ffed9f',
+  '#ffffff',
+]
+export const color = (v, backup = 'transparent') =>
+  /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v) ? v : backup
+export const length = (p, q) => Math.hypot(p.x - q.x, p.y - q.y)
+export const center = (e) => ({ x: e.x + e.w / 2, y: e.y + e.h / 2 })
+export function bounds(items) {
+  let x = Infinity,
+    y = Infinity,
+    r = -Infinity,
+    b = -Infinity
+  for (const e of items) {
+    const c = center(e),
+      ca = Math.abs(Math.cos(e.angle || 0)),
+      sa = Math.abs(Math.sin(e.angle || 0))
+    const w = (ca * e.w + sa * e.h) / 2,
+      h = (sa * e.w + ca * e.h) / 2
+    x = Math.min(x, c.x - w)
+    y = Math.min(y, c.y - h)
+    r = Math.max(r, c.x + w)
+    b = Math.max(b, c.y + h)
+  }
+  return items.length ? { x, y, w: r - x, h: b - y } : { x: 0, y: 0, w: 0, h: 0 }
+}
+export function line(points, extra = {}) {
+  const b = bounds(points.map(([x, y]) => ({ x, y, w: 0, h: 0 })))
+  return { ...extra, ...b, points: points.map(([x, y]) => [x - b.x, y - b.y]) }
+}
+export function rotate(p, c, a = 0) {
+  const x = p.x - c.x,
+    y = p.y - c.y
+  return { x: c.x + x * Math.cos(a) - y * Math.sin(a), y: c.y + x * Math.sin(a) + y * Math.cos(a) }
+}
+function anchor(e, t) {
+  const c = center(e),
+    p = rotate(t, c, -e.angle),
+    x = p.x - c.x,
+    y = p.y - c.y
+  const u = Math.abs(x) / Math.max(1, e.w / 2),
+    v = Math.abs(y) / Math.max(1, e.h / 2)
+  const f =
+    1 /
+    ((e.type === 'ellipse' ? Math.hypot(u, v) : e.type === 'diamond' ? u + v : Math.max(u, v)) || 1)
+  const q = rotate({ x: c.x + x * f, y: c.y + y * f }, c, e.angle)
+  return [q.x, q.y]
+}
+export function resolve(e, map) {
+  if (!e.points || (!e.from && !e.to)) return e
+  const p = e.points.map(([x, y]) => [e.x + x, e.y + y])
+  const a = map.get(e.from),
+    b = map.get(e.to)
+  const at = (i) => ({ x: p.at(i)[0], y: p.at(i)[1] })
+  if (a) p[0] = anchor(a, p.length === 2 && b ? center(b) : at(1))
+  if (b) p[p.length - 1] = anchor(b, p.length === 2 && a ? center(a) : at(-2))
+  return line(p, e)
+}
+export function hit(e, pt, pad = 5) {
+  const q = rotate(pt, center(e), -(e.angle || 0)),
+    x = q.x - e.x,
+    y = q.y - e.y
+  if (x < -pad || x > e.w + pad || y < -pad || y > e.h + pad) return false
+  if (e.points) {
+    return e.points.slice(1).some(([x2, y2], i) => {
+      const [a, b] = e.points[i],
+        dx = x2 - a,
+        dy = y2 - b
+      const t = clamp(((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1), 0, 1)
+      return Math.hypot(a + dx * t - x, b + dy * t - y) < pad + e.width
+    })
+  }
+  const dx = Math.abs((x - e.w / 2) / (e.w / 2 + pad)),
+    dy = Math.abs((y - e.h / 2) / (e.h / 2 + pad))
+  return e.type === 'ellipse' ? dx * dx + dy * dy <= 1 : e.type === 'diamond' ? dx + dy <= 1 : true
+}
+export function resize(e, box) {
+  const o = { ...e, ...box }
+  if (e.points)
+    o.points = e.points.map(([x, y]) => [(x * o.w) / (e.w || 1), (y * o.h) / (e.h || 1)])
+  if (e.type === 'text') o.size = clamp((e.size * o.h) / (e.h || 1), 6, 240)
+  return o
+}
+const idOK = (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id)
+const num = (n, backup, min = -1e6, max = 1e6) => (Number.isFinite(n) ? clamp(n, min, max) : backup)
+export function element(o) {
+  if (!o || !shapes.includes(o.type)) throw Error('Unbekannter Objekttyp')
+  const e = {
+    id: idOK(o.id) ? o.id : uid(),
+    type: o.type,
+    x: num(o.x, 0),
+    y: num(o.y, 0),
+    w: num(o.w, 160, 0, 50000),
+    h: num(o.h, 88, 0, 50000),
+    text: typeof o.text === 'string' ? o.text.slice(0, 8000) : '',
+    stroke: color(o.stroke, o.stroke === 'transparent' ? 'transparent' : inks[0]),
+    fill: color(o.fill),
+    ink: color(o.ink, inks[0]),
+    width: num(o.width, 2, 0, 30),
+    size: num(o.size, 20, 6, 240),
+    angle: num(o.angle, 0, -100, 100),
+    radius: num(o.radius, 0, 0, 400),
+    opacity: num(o.opacity, 1, 0, 1),
+    rough: !!o.rough,
+    hand: !!o.hand,
+    bold: !!o.bold,
+    dash: !!o.dash,
+    align: ['left', 'right'].includes(o.align) ? o.align : 'center',
+  }
+  if (pathTypes.includes(e.type)) {
+    if (!Array.isArray(o.points) || o.points.length < 2 || o.points.length > 12000)
+      throw Error('Pfad fehlt oder ist zu lang')
+    e.points = o.points.map((p) => [num(p[0], 0, -50000, 50000), num(p[1], 0, -50000, 50000)])
+    if (idOK(o.from)) e.from = o.from
+    if (idOK(o.to)) e.to = o.to
+    if (o.start) e.start = true
+    if (o.curve) e.curve = true
+  }
+  if (e.type === 'image') {
+    if (!/^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(o.src))
+      throw Error('Nicht unterstütztes Bild')
+    e.src = o.src
+  }
+  if (e.type === 'illustration') e.art = String(o.art).slice(0, 24)
+  return e
+}
+export function project(title, items = []) {
+  if (!Array.isArray(items) || items.length > MAX_ITEMS)
+    throw Error('Maximal 3.000 Objekte pro Board')
+  const board = {
+    type: 'CollaborationDraw',
+    version: 1,
+    title:
+      String(title || 'Ohne Titel')
+        .trim()
+        .slice(0, 80) || 'Ohne Titel',
+    items: items.map(element),
+  }
+  if (new Set(board.items.map((e) => e.id)).size !== items.length)
+    throw Error('Doppelte Objektkennung')
+  if (new Blob([JSON.stringify(board)]).size > MAX_BYTES)
+    throw Error('Projekt zu groß (maximal 8 MB)')
+  return board
+}
+export function copy(items, dx, dy) {
+  const ids = new Map(items.map((e) => [e.id, uid()]))
+  return items.map((e) =>
+    element({
+      ...e,
+      id: ids.get(e.id),
+      x: e.x + dx,
+      y: e.y + dy,
+      from: ids.get(e.from),
+      to: ids.get(e.to),
+    }),
+  )
+}
+export function visible(items) {
+  const map = new Map(items.map((e) => [e.id, e]))
+  return items.map((e) => resolve(e, map))
+}

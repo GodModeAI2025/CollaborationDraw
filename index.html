@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="./mark.svg" />
+    <title>CollaborationDraw</title>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="./mark.svg" alt="" /><b>Collaboration<span>Draw</span></b>
+      </div>
+      <i class="sep"></i>
+      <button id="project" aria-label="Projektmenü">
+        <span id="title"></span><i data-i="ChevronDown"></i>
+      </button>
+      <span id="status" title="Lokal gespeichert"><i data-i="CloudCheck"></i></span>
+      <div class="flex"></div>
+      <button id="import" class="withtext"><i data-i="FileUp"></i><span>Importieren</span></button>
+      <button id="export" title="Exportieren"><i data-i="Download"></i></button>
+      <i class="sep"></i>
+      <button id="people" title="Teilnehmende"></button>
+      <button id="share" class="primary"><i data-i="UserPlus"></i><span>Einladen</span></button>
+    </header>
+    <main id="stage" tabindex="0" aria-label="Zeichenfläche">
+      <div id="overlay"></div>
+      <div id="cursors"></div>
+      <textarea id="typing" aria-label="Text bearbeiten" maxlength="8000" hidden></textarea>
+    </main>
+    <nav class="bar" id="tools" aria-label="Zeichenwerkzeuge"></nav>
+    <div class="bar" id="history">
+      <button id="undo" title="Rückgängig (Strg/Z)"><i data-i="Undo2"></i></button>
+      <button id="redo" title="Wiederholen (Strg/Umschalt/Z)"><i data-i="Redo2"></i></button>
+    </div>
+    <div class="bar" id="style">
+      <button id="precise" class="withtext"><i data-i="Shapes"></i>Präzise</button>
+      <button id="sketch" class="withtext"><i data-i="PencilLine"></i>Skizze</button>
+      <i class="sep"></i>
+      <button id="palette" title="Farbe und Stil">
+        <span id="color"></span><i data-i="ChevronDown"></i>
+      </button>
+      <span id="actions" hidden
+        ><i class="sep"></i>
+        <button id="write" title="Beschriften"><i data-i="TextCursorInput"></i></button>
+        <button id="duplicate" title="Duplizieren"><i data-i="CopyPlus"></i></button>
+        <button id="delete" title="Löschen"><i data-i="Trash2"></i></button
+      ></span>
+    </div>
+    <div class="bar" id="zoom">
+      <button id="out" title="Verkleinern"><i data-i="Minus"></i></button>
+      <button id="percent" title="Auf 100 % setzen">100 %</button>
+      <button id="in" title="Vergrößern"><i data-i="Plus"></i></button>
+      <i class="sep"></i>
+      <button id="fit" title="Alles anzeigen (F)"><i data-i="Scan"></i></button>
+    </div>
+    <div class="bar" id="sample" hidden>
+      <span>Beispielboard</span><button id="empty">Leer starten</button
+      ><button id="dismiss" title="Hinweis ausblenden"><i data-i="X"></i></button>
+    </div>
+    <button class="bar" id="help" title="Hilfe und Tastenkürzel">
+      <i data-i="CircleHelp"></i>
+    </button>
+    <section class="bar" id="menu" hidden></section>
+    <div id="toast" role="status" hidden></div>
+    <input type="file" id="files" accept=".xml,.drawio,.excalidraw,.json,.cdraw" multiple hidden />
+    <input type="file" id="load" accept=".cdraw,.json" hidden />
+    <dialog id="dialog" aria-labelledby="heading">
+      <div class="heading">
+        <h2 id="heading"></h2>
+        <button id="close" title="Schließen"><i data-i="X"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

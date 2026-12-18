@@ -1,0 +1,9 @@
+{
+ "type":"excalidraw","version":2,"source":"https://godmodeai2025.github.io/CollaborationDraw/",
+ "elements":[
+  {"id":"shape","type":"rectangle","x":0,"y":0,"width":200,"height":98,"angle":0,"strokeColor":"#dc6740","backgroundColor":"#ffe9c2","fillStyle":"solid","strokeWidth":2,"strokeStyle":"solid","roughness":1,"opacity":100,"seed":342,"version":1,"versionNonce":12,"isDeleted":false,"groupIds":[],"boundElements":[{"type":"text","id":"title"}]},
+  {"id":"title","type":"text","containerId":"shape","x":20,"y":28,"width":160,"height":38,"angle":0,"fontSize":28,"fontFamily":1,"text":"Feedback","originalText":"Feedback","textAlign":"center","verticalAlign":"middle","strokeColor":"#28273e","backgroundColor":"transparent","opacity":100,"groupIds":[],"version":1,"versionNonce":14,"seed":847,"isDeleted":false},
+  {"id":"tick","type":"freedraw","x":160,"y":-8,"angle":0,"width":58,"height":55,"roughness":1,"strokeColor":"#11916c","backgroundColor":"transparent","strokeWidth":5,"strokeStyle":"solid","fillStyle":"solid","opacity":100,"groupIds":[],"version":1,"versionNonce":36,"seed":319,"isDeleted":false,"points":[[0,21],[14,42],[19,44],[44,12],[58,0]],"pressures":[],"simulatePressure":true}
+ ],
+ "appState":{"viewBackgroundColor":"#ffffff"},"files":{}
+}

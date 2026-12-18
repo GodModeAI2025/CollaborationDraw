@@ -1,0 +1,82 @@
+import { element, line, uid, color, inks } from '../model/board.js'
+
+const types = new Map(
+  Object.entries({
+    rectangle: 'rect',
+    diamond: 'diamond',
+    ellipse: 'ellipse',
+    line: 'line',
+    arrow: 'arrow',
+    freedraw: 'pen',
+    draw: 'pen',
+    text: 'text',
+    frame: 'rect',
+    image: 'image',
+  }),
+)
+export function excalidraw(data, warnings) {
+  if (!Array.isArray(data.elements)) throw Error('Keine Excalidraw-Elemente gefunden')
+  const all = data.elements.filter((e) => e && !e.isDeleted)
+  const ids = new Map(all.map((e) => [e.id, uid()]))
+  const labels = new Map(),
+    containers = new Set(
+      all
+        .filter((e) => ['rectangle', 'diamond', 'ellipse', 'arrow', 'line'].includes(e.type))
+        .map((e) => e.id),
+    )
+  for (const e of all)
+    if (e.type === 'text' && e.containerId && containers.has(e.containerId))
+      labels.set(e.containerId, e)
+  const items = []
+  for (const e of all) {
+    if (e.containerId && labels.get(e.containerId) === e) continue
+    const type = types.get(e.type)
+    if (!type) {
+      warnings.add('Unbekannte Objekte übersprungen')
+      continue
+    }
+    const text = labels.get(e.id) || e
+    const o = {
+      id: ids.get(e.id),
+      type,
+      x: e.x || 0,
+      y: e.y || 0,
+      w: e.width,
+      h: e.height,
+      text: text.originalText || text.text || e.name || '',
+      fill: color(e.backgroundColor),
+      stroke: e.strokeColor,
+      ink: color(text.strokeColor, inks[0]),
+      width: e.strokeWidth,
+      size: text.fontSize,
+      hand: [1, 5, 6, 7].includes(text.fontFamily),
+      align: text.textAlign,
+      rough: e.roughness !== 0,
+      angle: e.angle,
+      dash: ['dotted', 'dashed'].includes(e.strokeStyle),
+      radius: e.roundness ? 12 : 0,
+      opacity: (e.opacity ?? 100) / 100,
+    }
+    if (type === 'image') {
+      o.src = data.files?.[e.fileId]?.dataURL
+      if (!/^data:image\/(jpeg|jpg|png|webp|gif);base64,/i.test(o.src)) {
+        warnings.add('Fehlende Bilder und SVG als Platzhalter')
+        o.type = 'rect'
+        o.text = 'Bild'
+        o.dash = true
+      }
+    }
+    if (['pen', 'arrow', 'line'].includes(type)) {
+      let points = (e.points || []).map(([x, y]) => [x + o.x, y + o.y])
+      if (!points.length) points = [[o.x, o.y]]
+      if (points.length === 1) points.push([o.x + 0.1, o.y + 0.1])
+      o.from = ids.get(e.startBinding?.elementId)
+      o.to = ids.get(e.endBinding?.elementId)
+      o.start = !!e.startArrowhead
+      o.curve = !!e.roundness && !e.elbowed
+      if (type === 'arrow' && e.endArrowhead === null) o.type = 'line'
+      items.push(element(line(points, o)))
+    } else items.push(element(o))
+  }
+  return items
+}
