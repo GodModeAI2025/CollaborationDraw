@@ -145,3 +145,19 @@ test('group alignment moves a group as one block and distributes the gaps', () =
     [10, 225, 412.5, 600],
   )
 })
+
+test('the original insertion of a locked image can be undone and redone without unlocking any other object', () => {
+  const page = {
+    id: 'lockedImage',
+    type: 'image',
+    src: 'data:image/png;base64,QQ==',
+    lock: 'position',
+  }
+  const before = board.project('Demo', [{ ...a, lock: 'all' }])
+  const add = normalize({ set: [page], remove: [] })
+  const after = apply(before, add)
+  assert.throws(() => apply(after, normalize({ set: [], remove: [page.id] })))
+  const undo = normalize(conditional(after, add, inverse(before, add)))
+  assert.deepEqual(apply(after, undo), before)
+  assert.deepEqual(apply(before, inverse(after, undo)), after)
+})

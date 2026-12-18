@@ -155,12 +155,14 @@ export function checkLocks(board, tx) {
   if (!locked.length) return
   const updates = new Map(tx.set.map((e) => [e.id, e]))
   const removed = new Set(tx.remove)
+  const retract = new Set(tx.retract)
   const current = new Map(board.items.map((e) => [e.id, e]))
   const moved = (id) =>
     removed.has(id) ||
     (updates.has(id) && current.has(id) && changed(current.get(id), updates.get(id), placement))
   for (const item of locked) {
     const next = updates.get(item.id)
+    if (!next && removed.has(item.id) && retract.has(item.id)) continue
     const keys = next && Object.keys({ ...item, ...next }).filter((k) => k !== 'lock')
     if (
       moved(item.id) ||

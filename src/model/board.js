@@ -301,8 +301,12 @@ export function aligned(items, how) {
   }
   return items.map((e) => result.get(e.id))
 }
-export function visible(items) {
+export function visible(items, hidden) {
+  // A local visibility change must not change formula inputs. A visible
+  // bound shape deliberately shows its value, even if its raw data is hidden.
   items = computed(items)
+  if (hidden?.size)
+    items = items.filter((e) => !hidden.has(e.id) && !hidden.has(e.from) && !hidden.has(e.to))
   const map = new Map(items.map((e) => [e.id, e]))
   return items.map((e) => resolve(e, map))
 }

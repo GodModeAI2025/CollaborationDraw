@@ -105,6 +105,14 @@ try {
     await field('sectionName', 'Einzeln')
     await click('createSection')
     await p.locator('#sectionList [data-up]').last().click()
+    await field('sectionName', 'Dritte')
+    await click('createSection')
+    const afterSort = (await project(p)).records.filter((r) => r.kind === 'section')
+    assert.ok(
+      afterSort.find((r) => r.name === 'Dritte').order >
+        afterSort.find((r) => r.name === 'Alle').order,
+    )
+    await click('undo')
     await p.locator('#sectionList [data-home]').first().click()
     await p.locator('#sectionList [data-show]').first().click()
     await click('nextSlide')

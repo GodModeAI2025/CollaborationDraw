@@ -108,11 +108,12 @@ function pointer(m) {
 }
 // Separate file version and editing capabilities. A client with layers may
 // still be too old for the topic hierarchy within the same project.
-const model = 4
+const model = 5
 function supported(peer) {
   return peer?.canvas === 2 ? (Number.isSafeInteger(peer.model) ? peer.model : 2) : 1
 }
 function required(board) {
+  if (board.items.some((e) => e.lock)) return 5
   if (
     board.items.some(
       (e) => e.ortho || e.entry || e.exit || e.symbol || e.binding || e.cell || e.rule,
@@ -152,12 +153,16 @@ export class Room {
       ? this.hostModel >= needed && this.users.slice(1).every((u) => supported(u) >= needed)
       : [...this.connections.values()].every((u) => supported(u) >= needed)
   }
-  publish(m) {
+  publish(m, createdLocked) {
     m.revision = ++this.revision
     const parents = m.tx.set.flatMap((e) => (e.topic?.parent ? ['branch:' + e.topic.parent] : []))
     for (const key of [...touched(m.tx), ...parents]) {
       this.recent.delete(key)
-      this.recent.set(key, { revision: this.revision, id: m.id })
+      this.recent.set(key, {
+        revision: this.revision,
+        id: m.id,
+        createdLocked: createdLocked?.has(key),
+      })
     }
     while (this.recent.size > 12000) {
       const key = this.recent.keys().next().value
@@ -436,8 +441,23 @@ export class Room {
             send(c, { type: 'reject', reason: 'conflict', seq: m.seq })
             return
           }
+          // Only the author may undo the insertion of an untouched locked
+          // object. Normal deletion still requires an explicit unlock first.
+          if (
+            tx.retract?.some((key) => {
+              const last = this.recent.get(key)
+              return !last?.createdLocked || last.id !== id
+            })
+          ) {
+            send(c, { type: 'reject', seq: m.seq })
+            return
+          }
+          const createdLocked = new Set()
           try {
-            const next = apply(this.events.get(), tx)
+            const before = this.events.get()
+            const existing = new Set(before.items.map((e) => e.id))
+            for (const e of tx.set) if (e.lock && !existing.has(e.id)) createdLocked.add(e.id)
+            const next = apply(before, tx)
             if (!this.compatible(next)) {
               send(c, { type: 'reject', reason: 'version', seq: m.seq })
               return
@@ -447,7 +467,7 @@ export class Room {
             send(c, { type: 'reject', seq: m.seq })
             return
           }
-          this.publish({ type: 'edit', tx, id, seq: m.seq })
+          this.publish({ type: 'edit', tx, id, seq: m.seq }, createdLocked)
         } else if (m.type === 'cursor') {
           const p = pointer(m)
           if (!p) return

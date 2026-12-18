@@ -1,14 +1,24 @@
 # CollaborationDraw
 
-**[Zeichenfläche öffnen](https://godmodeai2025.github.io/CollaborationDraw/)** · [Funktionsvergleich](docs/VERGLEICH.md) · [Prüfprotokoll](docs/TESTS.md) · [Beispiele](public/examples/) · [Mobilansicht](docs/mobile.png) · [Technik](docs/ARCHITEKTUR.md)
+**[Die fünf Schritte im Editor](docs/canvas/UMSETZUNG.md)** · [Funktionsvergleich](docs/VERGLEICH.md) · [Prüfprotokoll](docs/TESTS.md) · [Beispiele](public/examples/) · [Mobilansicht](docs/canvas/Mobil.png) · [Technik](docs/ARCHITEKTUR.md)
+
+> **Vorschau auf `konzept/canvas-integration`**
+>
+> Dieser Zweig enthält Whiteboard, Mindmap und Diagramm im selben Browserprojekt. Die [veröffentlichte Seite](https://godmodeai2025.github.io/CollaborationDraw/) verwendet weiterhin den Stand von `main`. Für die neuen Funktionen diesen Branch [lokal starten](#lokal-entwickeln).
 
 Importiere eine Prozesszeichnung aus draw.io und eine Skizze aus Excalidraw auf dasselbe Board. Verbinde die Formen mit Pfeilen, ergänze Notizen und lade andere per Link oder QR-Code ein. Alle sehen die Änderungen und die farbigen Mauszeiger der anderen. Die App läuft ohne Anmeldung direkt im Browser.
 
-[![Bearbeitbares Beispielboard in CollaborationDraw](docs/board.png)](https://godmodeai2025.github.io/CollaborationDraw/)
+[![Die bearbeitbare Sommerfest-Mindmap mit Gliederung im geöffneten Arbeitsbereich](docs/canvas/Arbeitsbereich.png)](docs/canvas/UMSETZUNG.md)
+
+## Drei Ansichten für dieselben Objekte
+
+Über **Whiteboard** neben dem Projektnamen oder mit **W** den Arbeitsbereich öffnen. Auf kleinen Bildschirmen auf das Symbol mit der Seitenleiste tippen. **Vorlagen → Mindmap** lädt das abgebildete Beispiel. Bei **Mindmap** lässt sich ein Ast auswählen, umbenennen oder nach einer Vorschau umordnen. **Diagramm** bietet Anschlusspunkte, rechtwinklige Pfeile, Hilfslinien, Symbolbibliotheken und Tabellen. Unter **Whiteboard** findet das Team unter anderem Timer, Laser und Punktabstimmung.
+
+Der Ansichtswechsel bleibt persönlich. Erst eine bestätigte Bearbeitung ändert das gemeinsame Projekt. Über **Struktur** lassen sich Inhalte gruppieren und sperren. **Folien** ordnet die Präsentation. **Team** trennt Projektkommentare vom flüchtigen Chat.
 
 ## In einer Minute ausprobieren
 
-1. **[CollaborationDraw starten](https://godmodeai2025.github.io/CollaborationDraw/)**. Das Beispiel lässt sich sofort bearbeiten. Mit **Leer starten** beginnst du auf einer leeren Fläche.
+1. **[Den Branch starten](#lokal-entwickeln)** und die angezeigte Adresse im Browser öffnen. Das Beispiel lässt sich sofort bearbeiten. Mit **Leer starten** beginnst du auf einer leeren Fläche.
 2. **Importieren** öffnet die Dateiauswahl. Wähle eine oder mehrere Zeichnungen oder ziehe sie auf das Board. Zum Ausprobieren gibt es [einen Ablauf](https://godmodeai2025.github.io/CollaborationDraw/examples/ablauf.drawio) und [eine Skizze](https://godmodeai2025.github.io/CollaborationDraw/examples/skizze.excalidraw). Der erste Import ersetzt das unveränderte Beispiel. Weitere Dateien erscheinen daneben.
 3. **Präzise** und **Skizze** gelten für die **Auswahl**. Drücke **Esc** für das ganze **Board**. Mit aktivem Zeichenwerkzeug gilt die Änderung für **neue** Objekte. Fotos und Illustrationen behalten ihr Aussehen. Beschrifte Objekte per Doppelklick oder Doppeltipp. Ziehe einen Pfeil von einer Form zur anderen. Verschiebe anschließend die Form.
 4. **Einladen → Automatisch verbinden → Sitzung starten** erzeugt einen Link und einen QR-Code. Teile sie nur mit Personen, die das ganze Board lesen, verändern und speichern dürfen. Die Gäste geben einen Anzeigenamen ein und wählen **Beitreten**.
@@ -22,20 +32,23 @@ Importiere eine Prozesszeichnung aus draw.io und eine Skizze aus Excalidraw auf 
 | Excalidraw | `.excalidraw` und Szenen-JSON, Formen, Haftnotizen, gebundene Texte, Freihandlinien, Pfeile, Verbindungen und eingebettete Rasterbilder |
 | PNG und SVG mit eingebetteter Zeichnung | Unterstützte draw.io- oder Excalidraw-Metadaten ergeben bearbeitbare Formen. Eine reine SVG-Grafik wird abgewiesen. |
 | PNG, JPEG, WebP und GIF als Bild | Ein skalierbares Rasterbild, bei Animationen ein Standbild. Die längere Seite wird auf höchstens 3.072 Pixel begrenzt. |
+| Mindmaps | Eingerückter Text, Markdown, FreeMind, XMind sowie einfache RTF- und MindManager-Gliederungen ergeben Themen und Äste. |
+| Diagramme und Tabellen | CSV und TSV, ein Teil von Mermaid-Flowcharts und BPMN mit Diagrammkoordinaten. Gliffy und VSDX sind experimentell. |
+| PDF | Ausgewählte Seiten werden lokal als Bilder in eigenen Abschnitten vorbereitet. Erst nach Bestätigung gelangen sie auf das Board. |
 | CollaborationDraw | `.cdraw` enthält die gemeinsamen Objekte, ihre Darstellung und Verbindungen. Öffnen ersetzt den Entwurf. Importieren fügt die Inhalte hinzu. |
 
-Die Konvertierung ist eine Annäherung. Mehrere Seiten liegen nebeneinander, Gruppen und Ebenen werden aufgelöst. Spezielle Schablonen, komplexe Kantenverläufe, HTML-Formatierung, Schriftarten und Schraffuren können abweichen. Externe Bilder und eingebettete SVG-Grafiken werden durch Platzhalter ersetzt. Unbekannte Objekte können entfallen. Behalte die Quelldateien. Als Ausgabe stehen das gemeinsame Projekt und ein PNG ohne Projektdaten zur Verfügung. Pro Projekt gelten 3.000 Objekte und 8 MB als Obergrenzen.
+Die Konvertierung ist eine Annäherung. Mehrere draw.io-Seiten und Excalidraw-Frames werden zu Abschnitten. Sichtbare äußere Gruppen bleiben bei unterstützten Inhalten erhalten. Hierarchische Gruppen und Quellebenen werden vereinfacht. Spezielle Schablonen, komplexe Kantenverläufe, HTML-Formatierung, Schriftarten und Schraffuren können abweichen. Externe Bilder und eingebettete SVG-Grafiken werden durch Platzhalter ersetzt. Unbekannte Objekte können entfallen. Behalte die Quelldateien. Über **Projektname → Auswahl und Formate …** stehen PNG, SVG, PDF, Markdown, FreeMind, XMind und die Rückgabe von Grundformen an draw.io und Excalidraw bereit. Die Vorschau zeigt Vereinfachungen an. Die vollständige Struktur behält die Projektdatei. Pro Projekt gelten 3.000 Objekte und 8 MB als Obergrenzen.
 
 **Vor dem Teilen prüfen** · Inhalte ausgeblendeter draw.io-Ebenen sowie Kinder eingeklappter Gruppen werden beim Import ausgelassen. Bei früher importierten Boards lässt sich ihre ursprüngliche Sichtbarkeit nicht rekonstruieren. Sichere bei Bedarf eine Kopie und importiere die Quelle in ein neues Board.
 
 ## Gemeinsam arbeiten
 
 - Ein Raum fasst bis zu acht Personen einschließlich Gastgeber. Jeder Browser steuert seine Ansicht selbst. Mit **F** oder der Taste neben dem Zoom passt das gesamte Board ins Bild.
-- Das lokale Board bleibt als einzelner Entwurf im Browserspeicher, soweit Platz vorhanden ist. Bei mehreren offenen Arbeitstabs kann der letzte Schreibvorgang gewinnen. Für dauerhafte Kopien nutze **Projekt speichern**. In der Gastansicht wird kein lokaler Entwurf überschrieben.
+- Der Browser merkt sich den aktuellen Entwurf, soweit Platz vorhanden ist. Bei Projektformat 2 verwendet die App einen separaten Speicherplatz. Für frühere Editoren gibt es eine vereinfachte Kopie. Bei mehreren offenen Arbeitstabs kann der letzte Schreibvorgang gewinnen. Für dauerhafte Kopien nutze **Projekt speichern**. In der Gastansicht wird kein lokaler Entwurf überschrieben.
 - Der Gastgeber verteilt Änderungen an die anderen. Es gibt keinen eigenen Projektserver, keine Konten und keine Hintergrundsynchronisation. Ein Neuladen oder Schließen des Gastgeber-Tabs beendet den Raum. Bei Verbindungsverlust können Gäste eine Kopie sichern und über einen noch gültigen Link erneut beitreten.
 - **Direkt** verwendet WebRTC, PeerJS Cloud zur Vermittlung und Google STUN zur Netzwerkerkennung. Wer ausschließlich diesen Weg möchte, deaktiviert vor dem Start **Automatisch verbinden**. Direkte Verbindungen können an Firewalls und Mobilfunknetzen scheitern.
 - **Automatisch (Beta)** bereitet beim Gastgeber zusätzlich einen Weg über ein öffentliches [iroh-Relay von n0](https://docs.iroh.computer/concepts/relays) vor. Der Gast nutzt es, wenn die direkte Verbindung scheitert oder er im Beitrittsdialog das Relay wählt. Die Übertragung über das Relay ist verschlüsselt. Beteiligte Dienste können Netzwerkdaten wie IP-Adressen sehen. Das öffentliche Relay ist ein kapazitätsbegrenzter Testdienst ohne Verfügbarkeitsgarantie. Für einen verlässlichen Dauerbetrieb ist ein eigenes oder dafür vorgesehenes Relay erforderlich.
-- Der Link gewährt Schreibzugriff. Verwende ihn in einem vertrauenswürdigen Kreis. Anzeigenamen sind frei wählbar. Bei gleichzeitigen Änderungen am selben Objekt gewinnt der zuletzt vom Gastgeber verarbeitete Stand.
+- Der Link gewährt Schreibzugriff. Verwende ihn in einem vertrauenswürdigen Kreis. Anzeigenamen sind frei wählbar. Der Host prüft konkurrierende Gaständerungen und weist veraltete Änderungen am selben Objekt mit einem Hinweis zurück. Gemeinsam genutzte Inhalte sind auch bei lokal ausgeblendeten Ebenen und in eingeklappten Ästen für alle im Raum zugänglich.
 
 ### Wenn der Beitritt zwischen WLAN und Mobilfunk scheitert
 
@@ -61,6 +74,8 @@ Die Konvertierung ist eine Annäherung. Mehrere Seiten liegen nebeneinander, Gru
 | Speichern, Öffnen, Duplizieren | Strg bzw. ⌘ + S, O, D |
 | Kopieren, Ausschneiden, Einfügen | Strg bzw. ⌘ + C, X, V. Auch Text, Szenen-JSON und draw.io-XML lassen sich einfügen. |
 | Rückgängig, Wiederholen | Strg bzw. ⌘ + Z, Umschalt + Z |
+| Arbeitsbereich, Minikarte | W, M |
+| Mindmap im Schnellmodus | Tab für ein Unterthema, Eingabe für einen Nachbarn, Esc zum Beenden |
 | Abbrechen, Auswahl aufheben | Esc |
 
 ## Lokal entwickeln
@@ -68,11 +83,11 @@ Die Konvertierung ist eine Annäherung. Mehrere Seiten liegen nebeneinander, Gru
 Mit Node.js 24 und npm im Projektordner ausführen.
 
 ```sh
-npm ci
+npm ci --ignore-scripts
 npm run dev
 ```
 
-Der Produktionsbuild entsteht mit `npm run build` in `dist/`. Ein statischer Webserver genügt. Node.js wird für Entwicklung, Tests und Build verwendet. Für Einladungen über Gerätegrenzen hinweg muss die URL für alle erreichbar sein. Die öffentliche GitHub-Pages-Adresse eignet sich dafür.
+Der Produktionsbuild entsteht mit `npm run build` in `dist/`. Ein statischer Webserver genügt. Node.js wird für Entwicklung, Tests und Build verwendet. Für Einladungen zwischen Geräten muss dieselbe Version unter einer gemeinsamen HTTPS-Adresse erreichbar sein. Eine Adresse mit 127.0.0.1 oder localhost lässt sich zum Testen in weiteren Browserprofilen auf demselben Gerät öffnen. Das ist keine Einladung für ein zweites Gerät.
 
 ```sh
 npm test
@@ -91,13 +106,18 @@ In einem zweiten Terminal gegen die Vorschau auf Port 4173 ausführen.
 
 ```sh
 npm run test:browser
+npm run test:workspace
+npm run test:accessibility
 npm run test:live
+npm run test:team
 npm run test:join
 npm run test:capacity
 npm run test:slow
 ```
 
-Die vier Sitzungstests verwenden ausschließlich Beispieldaten und öffnen vorübergehende Räume über die öffentlichen Dienste. Mit `BOARD_URL` prüfen die Browsertests einen veröffentlichten Build. Mit `BROWSER=webkit` oder `BROWSER=firefox` lässt sich nach Installation der jeweiligen Playwright-Browser die Engine wechseln. `GUEST_BROWSER` wählt beim Beitrittstest separat den Gastbrowser. Die optionalen Tests für Kapazität und langsame Verbindungen verwenden Chromium. Der erste öffnet kurzzeitig neun isolierte Browserprofile auf demselben Gerät. Der zweite simuliert einen langsamen Download und einen verzögerten Boardtransfer.
+Die fünf Sitzungstests verwenden ausschließlich Beispieldaten und öffnen vorübergehende Räume über die öffentlichen Dienste. Mit `BOARD_URL` prüfen die Browsertests einen veröffentlichten Build. Mit `BROWSER=webkit` oder `BROWSER=firefox` lässt sich nach Installation der jeweiligen Playwright-Browser die Engine wechseln. `GUEST_BROWSER` wählt beim Beitrittstest separat den Gastbrowser. Die optionalen Tests für Kapazität und langsame Verbindungen verwenden Chromium. Der erste öffnet kurzzeitig neun isolierte Browserprofile auf demselben Gerät. Der zweite simuliert einen langsamen Download und einen verzögerten Boardtransfer.
+
+Für die zusätzliche [Kompatibilitätsprüfung](docs/TESTS.md) zwei getrennte lokale Vorschauen des bisherigen und des neuen Editors verwenden. Die Testdaten sind unabhängig vom eigenen Entwurf.
 
 ## Lizenz
 

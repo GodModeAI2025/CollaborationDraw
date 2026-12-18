@@ -3,21 +3,36 @@
 | Ordner | Aufgabe |
 | --- | --- |
 | `src/importers/` | draw.io-XML einschließlich Raw DEFLATE, Excalidraw-JSON, Projektdaten, Rasterbilder und eingebettete Zeichnungen lesen |
+| `src/exporters/` | Sichtbaren Inhalt eingrenzen und nach PNG, SVG, PDF, Markdown, FreeMind, XMind, draw.io oder Excalidraw ausgeben. PNG nutzt die bestehende Renderfunktion. |
 | `src/model/` | Objekte normalisieren, Begrenzungen prüfen, Verbindungen berechnen, Änderungen anwenden |
 | `src/editor/` | Maus, Stift, Touch, Auswahl, Text, lokale Undo-Historie und Vorschau |
 | `src/render/` | Orthografische Three.js-Szene, Canvas-Texturen, Rough.js, Canvas-Fallback und PNG |
 | `src/collaboration/` | Raum, Einladungen, WebRTC, optionales iroh-Relay, Teilnehmer und Live-Zeiger |
-| `public/examples/` | Zwei kleine Eingabedateien, die sich gemeinsam laden lassen |
+| `public/examples/` | Kombinierbare Eingabedateien für draw.io, Excalidraw, Mermaid und BPMN |
+| `docs/canvas/beispiele/` | Vorlagen im Hoch- und Querformat, beim Bauen lokal eingebunden |
+| `scripts/` | Produktionsprüfung, Lizenztexte und lokale Dateien für den PDF-Leser |
 | `tests/` | Node-Tests und Playwright-Szenarien |
 | `.github/workflows/` | Modelltests, Build, Browserprüfung und Veröffentlichung auf GitHub Pages |
 
 ## Projektdatei
 
-Ein Board trägt die Kennung `CollaborationDraw`, Version 1, einen Titel und eine geordnete Liste von Objekten. Objektpositionen und Zeiger verwenden Weltkoordinaten. Zoom und Ausschnitt bleiben lokal. Pfadpunkte sind relativ zur linken oberen Ecke. Die Felder `from` und `to` verweisen auf die IDs verbundener Objekte. Beim Import bekommen alle Elemente neue IDs und Verweise werden innerhalb des Imports angepasst. So lässt sich dieselbe Datei mehrfach hinzufügen.
+Ein Board trägt die Kennung `CollaborationDraw`, eine Versionsnummer, einen Titel und eine geordnete Liste von Objekten. Objektpositionen und Zeiger verwenden Weltkoordinaten. Zoom und Ausschnitt bleiben lokal. Pfadpunkte sind relativ zur linken oberen Ecke. Die Felder `from` und `to` verweisen auf die IDs verbundener Objekte. Beim Import bekommen alle Elemente neue IDs und Verweise werden innerhalb des Imports angepasst. So lässt sich dieselbe Datei mehrfach hinzufügen.
 
 Das optionale Feld `sketch` speichert den Board-Standard. Ältere Dateien ohne diesen Wert bleiben lesbar. Die Darstellung einzelner Objekte wird über `rough` und `hand` festgelegt. Eine Umstellung von Board oder Auswahl ist eine einzelne Änderung und lässt sich rückgängig machen. Eine Werkzeugvorgabe für neue Objekte bleibt lokal, bis ein Objekt gezeichnet wird.
 
 Mehrere Dateien werden zusammen geprüft und dann in einem Schritt hinzugefügt. Bei einem Fehler in einer Datei bleibt der vorherige Stand erhalten. Der Import überspringt in draw.io ausgeblendete Zellen und deren Kinder. Aus SVG liest er ausschließlich eingebettete Zeichnungsdaten. Für PNG werden bekannte Textblöcke geprüft. Die Datei eines eingelesenen Diagramms kann selbst eingebettete Bilder enthalten. Vor einer Freigabe sollte das Ergebnis deshalb kontrolliert werden.
+
+### Erweiterte Projekte
+
+Das [Modell](../src/model/board.js) bleibt für einfache Zeichnungen bei Version 1. Gruppen, Sperren, Ebenenzuordnung, Themen, Fachsymbole, Anschlüsse, Tabellen und Regeln sind optionale Eigenschaften der vorhandenen Objekte. Mit diesen Feldern oder zusätzlichen Einträgen steigt die Dateiversion auf 2. `records` speichert Ebenen, Abschnitte, Diskussionen und Antworten mit eigenen IDs. Die Projektprüfung validiert auch die Baum- und Tabellenbeziehungen. Beim Import mehrerer Dateien werden Abschnitte in der jeweiligen Reihenfolge angehängt. Eine vereinfachte Kopie für Version 1 erfordert die Bestätigung des Verlusthinweises.
+
+Ein lokaler [Arbeitsbereich](../src/editor/workspace.js) hält Modus, Minikarte, Auswahl, ausgeblendete Ebenen und Zweigfokus getrennt vom Projekt. Der [Layout-Worker](../src/model/layout.worker.js) liefert Positionsvorschläge für einen Ast. Nur die bestätigte Änderung wird synchronisiert. Die [Verbindungen](../src/model/routing.js) folgen beiden Formen beim Verschieben. [Formeln](../src/model/calculation.js) werden aus einer begrenzten Grammatik ausgewertet. Das Einlesen einer Tabelle führt keine Formeln aus.
+
+### Import und Ausgabe
+
+Der [PDF-Leser](../src/editor/pdf-import.js) wird beim Import nachgeladen. Der Worker, seine Schriften, Zeichentabellen, Farbprofile und Decoder liegen im statischen Build. Zur Übertragung gelangen nur die bestätigten Seitenbilder und Abschnittsdaten. Das Dateiformat und die Grenzen der Adapter stehen im [Bedien- und Prüfbericht](canvas/UMSETZUNG.md).
+
+Die [Exportauswahl](../src/exporters/scope.js) nimmt die sichtbare Zeichnung aus der lokalen Ansicht. Sie kann eine Auswahl, einen Abschnitt oder alle Präsentationsabschnitte eingrenzen. Bei einer zwischenzeitlichen gemeinsamen Änderung verlangt die Oberfläche eine erneute Prüfung. Vollständige Projektdateien enthalten auch die ausgeblendeten Objekte und die gespeicherten Diskussionsbeiträge.
 
 ## Sitzungsablauf
 
@@ -26,6 +41,10 @@ Mehrere Dateien werden zusammen geprüft und dann in einem Schritt hinzugefügt.
 3. Die Gäste zeigen lokale Änderungen sofort. Der Host verarbeitet Änderungen in Empfangsreihenfolge und verteilt die bestätigten Objektänderungen einschließlich der eigenen an alle Gäste. Gäste wenden offene lokale Änderungen erneut auf den bestätigten Stand an.
 4. Jeder Browser führt seine eigene Rückgängig-Liste. Eine Rücknahme überspringt Objekte, die sich seit der betreffenden Änderung bereits wieder geändert haben. Das Verfahren bietet keine zeichenweise Zusammenführung von gleichzeitig bearbeitetem Text.
 5. Zeiger und Bewegungsvorschauen sind flüchtig. Sie erscheinen weder in der Projektdatei noch im Bildexport. Beim Schließen eines Tabs meldet sich der Browser ab. Wenn die Abmeldung ausbleibt, erkennen die anderen Browser ausgefallene Verbindungen über regelmäßige Nachrichten. Das Ende der Host-Sitzung schließt die Kanäle. Der Raum wird nicht auf einem Server gespeichert.
+
+Ein Teilnehmer teilt beim Beitritt mit, welche Projektstruktur er verarbeiten kann. Ältere Clients dürfen an einem einfachen Board mitarbeiten. Sobald eine Erweiterung benötigt wird, müssen alle aktiven Browser diese auch verarbeiten können. Änderungen umfassen neben Objekten auch Einträge, Löschungen und bei Vorschauen die geprüften Abhängigkeiten. Der Host hält eine begrenzte Liste zuletzt geänderter IDs. Damit erkennt er veraltete Gastbearbeitungen. Ein neu eingefügtes gesperrtes Objekt darf der einfügende Gast rückgängig machen, solange es unverändert ist.
+
+Der [Workshop](../src/collaboration/workshop.js) überträgt Timer, Abstimmung, Moderationsausschnitt, Laser und Raumchat über dieselben Kanäle. Der Aufnahmevorgang ordnet die Absender dem jeweiligen Platz zu. Diese Daten werden weder als Projekt gespeichert noch mit der Zeichnung exportiert. Die Freigabe privater Ideen sowie das Speichern von Ergebnissen oder Chatbeiträgen sind ausdrückliche Bearbeitungen.
 
 Für den ersten Download und die Initialisierung des WebAssembly-Moduls stehen 60 Sekunden zur Verfügung. Erst danach beginnt die Frist für das Anmelden beim Relay oder den Aufbau der Verbindung. Während das Board noch geladen wird, sendet auch der Gast regelmäßig kurze Nachrichten. Eingehende Teile eines Projekts zählen bereits vor dem Zusammensetzen als Aktivität. So bleibt eine langsame Übertragung von einem ausgefallenen Tab unterscheidbar.
 

@@ -2,7 +2,23 @@
 
 Stand 18. Dezember 2026 · [App](https://godmodeai2025.github.io/CollaborationDraw/) · [Funktionen und Lücken](VERGLEICH.md) · [Testquellcode](../tests/)
 
-## Ergebnis und Reichweite
+## Prüfung auf dem Canvas-Branch
+
+Der [Bericht der fünf Schritte](canvas/UMSETZUNG.md) beschreibt den zusätzlichen Prüfumfang und die Grenzen. `npm run test:preview` führt nach dem Build die bisherigen Browserprogramme, den Arbeitsbereich und die automatischen Prüfungen mit axe-core auf einem temporären lokalen Port aus. Hier wird keine Sitzung gestartet. Auf einem eigenen Vorschauport lassen sich die Gruppen auch einzeln mit `test:browser`, `test:workspace` und `test:accessibility` ausführen.
+
+Der zusätzliche Netztest `npm run test:team` verbindet einen Host mit einem direkten Gast und einem Gast über das Relay. Er prüft das gemeinsame Projekt nach jedem Funktionsbereich bis zur Sicherung nach der Trennung. `GUEST_BROWSER=webkit` wählt WebKit für das schmale Touchprofil. `node docs/canvas/pruefen.mjs --editor` prüft die sechs Vorlagen. `node docs/canvas/sitzung.mjs` kombiniert sie in einem weiteren Raum mit beiden Ausgangsformaten.
+
+### Bisherigen und neuen Editor gemeinsam prüfen
+
+Für diese optionale Prüfung zwei getrennte Vorschauen mit den gebauten Dateien starten. Auf Port 4173 läuft der Canvas-Branch und auf Port 4174 der Ausgangsstand `c69b3d6`. Der Test verwendet zwei temporäre WebRTC-Räume mit Beispieldaten. Beide Versionen übernehmen je einmal die Gastgeberrolle.
+
+```sh
+BOARD_URL=http://127.0.0.1:4173/ PREVIOUS_BOARD_URL=http://127.0.0.1:4174/ npm run test:versions
+```
+
+Der Gast dupliziert 37 Objekte. Beide Downloads müssen übereinstimmen. Der neue Editor verweigert den Wechsel zum erweiterten Format, solange die frühere Version im Raum ist. Wenn der ältere Gast gegangen ist, ergänzt der aktuelle Host zwei Themen und einen Pfeil. Der frühere Gast erhält beim erneuten Versuch keine Projektdaten. Ein neuer Gast erhält alle 77 Objekte. Die frühere Oberfläche kennt den neuen Ablehnungsgrund noch nicht und kann deshalb einen allgemeinen Linkfehler anzeigen.
+
+## Ergebnis und Reichweite des Ausgangsstands auf main
 
 Der lokale Produktionsbuild wurde mit Playwright in getrennten Profilen geprüft. Die sechs Prüfprogramme für die Oberfläche bestanden in Chromium, Google Chrome, Microsoft Edge, Firefox und WebKit. Drei dieser Browser verwenden dieselbe Chromium-Technik. Die Tests für die Oberfläche verwenden lokale Testdaten. Die vier separaten Sitzungstests verwenden vorübergehende Räume mit Beispieldaten.
 
@@ -60,6 +76,7 @@ Für die Sitzungstests eine Vorschau mit `npm run preview` starten. In einem zwe
 
 ```sh
 npm run test:live
+npm run test:team
 npm run test:join
 npm run test:capacity
 npm run test:slow

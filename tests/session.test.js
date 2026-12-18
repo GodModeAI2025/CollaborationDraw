@@ -419,3 +419,35 @@ test('the host rejects a delayed guest layout whose fixed root gained a branch',
     r.stop()
   }
 })
+
+test('a guest can retract a newly inserted locked background but cannot delete another participant’s pinned page', () => {
+  const r = host()
+  const modern = () => {
+    const c = new Channel()
+    r.accept(c)
+    c.receive({ type: 'hello', key: base.key, name: 'Gast', canvas: 2, model: 5 })
+    return c
+  }
+  try {
+    const a = modern(),
+      b = modern()
+    const page = {
+      id: 'lockedImage',
+      type: 'image',
+      src: 'data:image/png;base64,QQ==',
+      lock: 'position',
+    }
+    a.receive({ type: 'edit', seq: 1, tx: { set: [page], remove: [] } })
+    assert.ok(r.events.get().items.some((e) => e.id === page.id))
+    const retract = { set: [], remove: [page.id], retract: [page.id] }
+    b.receive({ type: 'edit', seq: 1, tx: retract })
+    assert.equal(b.sent.at(-1).type, 'reject')
+    a.receive({ type: 'edit', seq: 2, tx: { set: [], remove: [page.id] } })
+    assert.equal(a.sent.at(-1).type, 'reject')
+    a.receive({ type: 'edit', seq: 3, tx: retract })
+    assert.equal(a.sent.at(-1).type, 'edit')
+    assert.equal(r.events.get().items.length, 1)
+  } finally {
+    r.stop()
+  }
+})

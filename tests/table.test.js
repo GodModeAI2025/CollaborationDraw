@@ -80,3 +80,17 @@ test('formula and binding values derive from the same cells, reject cycles and n
   const raw = parseFile('ID,B\nQ,=globalThis()', 'Unberechnet.csv').board
   assert.equal(visible(raw.items)[3].text, '=globalThis()')
 })
+
+test('a visible badge still displays the derived value when the source table is on a hidden layer', () => {
+  const table = grid().items
+  table[7].formula = '=B*C'
+  const board = project('Demo', [
+    ...table,
+    { type: 'rect', text: 'Titel', binding: table[7].id, rule: { min: 9, fill: '#cfe6ff' } },
+  ])
+  const shown = visible(board.items, new Set(table.map((e) => e.id)))
+  assert.equal(shown.length, 1)
+  assert.equal(shown[0].text, '10')
+  assert.equal(shown[0].fill, '#cfe6ff')
+  assert.equal(board.items.at(-1).text, 'Titel')
+})

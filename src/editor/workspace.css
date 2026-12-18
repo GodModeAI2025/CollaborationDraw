@@ -1,4 +1,5 @@
 #workspace {
+  transition: none;
   background: #f3efff;
   color: #5431ba;
   padding-inline: 12px 9px;
@@ -690,4 +691,118 @@ body[data-mode='diagram'] #tools .sep {
   max-width: 100%;
   height: 38px;
   object-fit: contain;
+}
+
+#exchange,
+#pdfImport {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+#exchange p,
+#pdfImport p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#dialog :is(#exchange, #pdfImport) label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+}
+#dialog :is(#exchange, #pdfImport) :is(select, input) {
+  display: block;
+  font: inherit;
+  width: 100%;
+  height: 42px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 9px;
+  border: 1px solid #d5d3e2;
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+}
+#outputPage {
+  text-align: center;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  flex: 2;
+}
+#pdfThumb {
+  max-height: 28dvh;
+}
+#outputView {
+  max-height: 36dvh;
+}
+#lossReport:not(:empty) {
+  border-radius: 10px;
+  background: #f5f2ff;
+  color: #4f397c;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+#outputInfo,
+#pdfHint {
+  font-size: 14px;
+  font-weight: 650;
+}
+#dialog :is(#exchange, #pdfImport) {
+  font-size: 15px;
+}
+@media (max-width: 500px) {
+  #dialog :is(#exchange, #pdfImport) .row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #dialog :is(#exchange, #pdfImport) .row button {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  #dialog :is(#exchange, #pdfImport) .row .flex {
+    display: none;
+  }
+}
+
+#dialog:has(#exchange, #pdfImport) {
+  width: min(520px, 94vw);
+}
+#treeView {
+  font:
+    500 14px/1.65 'DM Sans',
+    sans-serif;
+  color: var(--ink);
+  white-space: pre;
+  margin: 0;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 12px;
+  min-width: 0;
+  overflow: auto;
+  max-height: 27dvh;
+  user-select: text;
+}
+#dialog :is(#exchange, #pdfImport) > .row {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  box-shadow: 0 -6px 6px #ffffffed;
+  padding-top: 4px;
+  justify-content: space-between;
+  margin: 0;
+}
+@media (max-width: 475px) {
+  #exchange > .line:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #dialog:has(#exchange, #pdfImport) {
+    padding: 17px;
+  }
+  #dialog :is(#exchange, #pdfImport) :is(select, input) {
+    font-size: 16px;
+  }
+  #outputView {
+    max-height: 23dvh;
+  }
 }

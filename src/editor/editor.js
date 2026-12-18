@@ -82,9 +82,7 @@ export class Editor {
     this.bind()
     this.fit()
     new ResizeObserver(() => {
-      const { x, y, zoom } = this.stage
-      const refit =
-        this.fitted && x === this.fitted.x && y === this.fitted.y && zoom === this.fitted.zoom
+      const refit = this.isFitted()
       this.stage.resize()
       if (refit) this.fit()
       this.refresh()
@@ -151,6 +149,7 @@ export class Editor {
         sketch: meta.sketch,
         slots: meta.slots,
         watch: meta.watch,
+        retract: meta.history ? meta.retract : undefined,
         put: meta.put,
         drop: meta.drop,
       })
@@ -199,7 +198,7 @@ export class Editor {
     if (!section) return
     const ids = new Set(section.members)
     const items = this.scene().filter((e) => ids.has(e.id))
-    if (items.length) this.stage.fit(items)
+    if (items.length) this.stage.fit(items, this.events.gutter?.())
   }
   scene(items = this.board.items) {
     const sorted = stack(items, this.board.records)
@@ -207,15 +206,17 @@ export class Editor {
     if (this.hiddenLayers.size)
       for (const e of sorted) if (this.hiddenLayers.has(e.layer || '')) hidden.add(e.id)
     this.filter?.(sorted, hidden)
-    const shown = hidden.size
-      ? sorted.filter((e) => !hidden.has(e.id) && !hidden.has(e.from) && !hidden.has(e.to))
-      : sorted
-    return visible(shown)
+    return visible(sorted, hidden)
+  }
+  isFitted() {
+    const { x, y, zoom } = this.stage
+    return this.fitted && x === this.fitted.x && y === this.fitted.y && zoom === this.fitted.zoom
   }
   fit() {
-    this.stage.fit(this.scene())
+    const right = this.events.gutter?.() || 0
+    const area = this.stage.fit(this.scene(), right)
     const { x, y, zoom } = this.stage
-    this.fitted = { x, y, zoom }
+    this.fitted = { x, y, zoom, right, area }
   }
   get chosen() {
     return this.board.items.filter((e) => this.selected.has(e.id))
@@ -336,7 +337,9 @@ export class Editor {
     for (const e of scene)
       if (this.selected.has(e.id)) box(bounds([e]), this.selected.size === 1 && !e.lock, e)
     if (this.drag?.type === 'marquee') box(this.drag.box, false)
-    $('percent').textContent = Math.round(s.zoom * 100) + ' %'
+    const percentage = Math.round(s.zoom * 100) + ' %'
+    $('percent').textContent = percentage
+    $('percent').setAttribute('aria-label', percentage + ' · Auf 100 % setzen')
     $('undo').disabled = !this.undo.length
     $('redo').disabled = !this.redo.length
     const chosen = this.chosen,

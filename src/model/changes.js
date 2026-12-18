@@ -20,6 +20,15 @@ export function normalize(tx) {
           ),
         )
       : undefined
+  const retract = tx.retract ?? []
+  if (!Array.isArray(retract) || retract.length > MAX_ITEMS || !retract.every(validId))
+    throw Error('Ungültige Rücknahme')
+  if (retract.length) {
+    const removed = new Set(remove)
+    const updated = new Set(set.map((e) => e.id))
+    if (retract.some((id) => !removed.has(id) || updated.has(id)))
+      throw Error('Ungültige Rücknahme')
+  }
   const watch = tx.watch ?? []
   if (!Array.isArray(watch) || watch.length > MAX_ITEMS || !watch.every(validId))
     throw Error('Ungültige Änderungsvoraussetzungen')
@@ -32,6 +41,7 @@ export function normalize(tx) {
     remove,
     ...(put.length ? { put } : {}),
     ...(drop.length ? { drop } : {}),
+    ...(retract.length ? { retract: [...new Set(retract)] } : {}),
     ...(watch.length ? { watch: [...new Set(watch)] } : {}),
     ...(typeof tx.title === 'string'
       ? { title: tx.title.trim().slice(0, 80) || 'Ohne Titel' }
@@ -60,6 +70,7 @@ export function inverse(board, tx) {
   const ids = new Set([...tx.remove, ...tx.set.map((e) => e.id)])
   const set = board.items.filter((e) => ids.has(e.id))
   for (const e of set) ids.delete(e.id)
+  const retract = tx.set.filter((e) => e.lock && ids.has(e.id)).map((e) => e.id)
   const deleted = new Set(tx.remove)
   const newIds = new Set([...(tx.drop || []), ...(tx.put || []).map((r) => r.id)])
   const put = (board.records || []).filter((r) => newIds.has(r.id))
@@ -70,6 +81,7 @@ export function inverse(board, tx) {
   return {
     set,
     remove: [...ids],
+    ...(retract.length ? { retract } : {}),
     ...(put.length ? { put } : {}),
     ...(newIds.size ? { drop: [...newIds] } : {}),
     ...('title' in tx ? { title: board.title } : {}),
@@ -90,6 +102,7 @@ export function conditional(board, expected, undo) {
   return {
     set: undo.set.filter((e) => match.has(e.id)),
     remove: undo.remove.filter((id) => match.has(id)),
+    ...(undo.retract ? { retract: undo.retract.filter((id) => match.has(id)) } : {}),
     ...(put.length ? { put } : {}),
     ...(drop.length ? { drop } : {}),
     ...(expected.title === board.title && undo.title ? { title: undo.title } : {}),

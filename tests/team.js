@@ -1,9 +1,10 @@
 // Optional external test with neutral boards only. Observes the wire before
 // framing, so a private draft sent over either transport would fail the test.
+import { teamExchange } from './team-exchange.js'
 import { teamDiagram } from './team-diagram.js'
 import { teamMind } from './team-mind.js'
 import assert from 'node:assert/strict'
-import { launch, page, count, project, same, errors, engine, saved, drag } from './support.js'
+import { launch, page, count, project, same, errors, engine, saved, drag, file } from './support.js'
 const browser = await launch()
 let other = browser
 const click = (p, id) => p.locator('#' + id).click()
@@ -162,10 +163,21 @@ try {
   console.log('Concurrent replies, guest undo, chat, pinned decisions and late join of version two')
   await teamMind({ host, direct, mobile, click, fill, close, check })
   await teamDiagram({ host, direct, mobile, click, fill, close, check })
+  await teamExchange({ host, direct, mobile, click, check })
   for (const p of [direct, mobile]) assert.equal(await saved(p), null)
+  const beforeEnd = await check(86)
   await click(host, 'share')
   await click(host, 'stop')
   for (const p of [direct, mobile]) await p.locator('#note[role=alert]').waitFor({ timeout: 24000 })
+  for (const p of [direct, mobile]) {
+    const backup = await file(p, () => click(p, 'rescue'))
+    assert.deepEqual(JSON.parse(backup.buffer), beforeEnd)
+    assert.equal(await saved(p), null)
+    assert.deepEqual(await p.evaluate(() => window.exposures), [])
+  }
+  console.log(
+    'Both guests saved identical advanced projects after disconnection. No local guest draft.',
+  )
   assert.deepEqual(errors, [])
 } finally {
   if (other !== browser) await other.close()

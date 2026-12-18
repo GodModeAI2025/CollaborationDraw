@@ -14,13 +14,14 @@
         <img src="./mark.svg" alt="" /><b>Collaboration<span>Draw</span></b>
       </div>
       <i class="sep"></i>
-      <button id="project" aria-label="Projektmenü">
+      <button id="project" aria-labelledby="title project" aria-label="Projektmenü">
         <span id="title"></span><i data-i="ChevronDown"></i>
       </button>
       <span id="status" title="Lokal gespeichert"><i data-i="CloudCheck"></i></span>
       <div class="flex"></div>
       <button
         id="workspace"
+        aria-labelledby="modeName workspace"
         aria-expanded="false"
         aria-controls="panel"
         title="Arbeitsbereich öffnen (W)"
@@ -103,7 +104,7 @@
     <input
       type="file"
       id="files"
-      accept=".xml,.drawio,.excalidraw,.json,.cdraw,.png,.svg,.jpg,.jpeg,.webp,.gif,.txt,.md,.mm,.xmind,.mmap,.rtf,.csv,.tsv,.mmd,.mermaid,.bpmn,.bpmn2,.gliffy,.vsdx"
+      accept=".xml,.drawio,.excalidraw,.json,.cdraw,.png,.svg,.jpg,.jpeg,.webp,.gif,.txt,.md,.mm,.xmind,.mmap,.rtf,.csv,.tsv,.mmd,.mermaid,.bpmn,.bpmn2,.gliffy,.vsdx,.pdf"
       multiple
       hidden
     />

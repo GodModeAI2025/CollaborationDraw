@@ -4,7 +4,7 @@ import { illustration } from './art.js'
 import { samples, labelBox } from '../model/path.js'
 import { visualBounds, clamp } from '../model/board.js'
 
-function text(ctx, e, x, y, w, h) {
+export function labelLayout(ctx, e, x, y, w, h) {
   if (!e.text || w <= 0 || h <= 0) return
   const size = e.size,
     family = e.hand ? 'Caveat' : 'DM Sans'
@@ -24,13 +24,23 @@ function text(ctx, e, x, y, w, h) {
     lines.push(run)
   }
   const lh = size * (e.hand ? 1.12 : 1.22)
-  ctx.save()
-  ctx.translate(x + (e.align === 'left' ? 0 : e.align === 'right' ? w : w / 2), y + h / 2)
   const widest = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 1)
   const scale = Math.min(1, h / (lines.length * lh), w / widest)
-  ctx.scale(scale, scale)
+  return {
+    x: x + (e.align === 'left' ? 0 : e.align === 'right' ? w : w / 2),
+    y: y + h / 2,
+    scale,
+    lines: lines.map((s, i) => ({ text: s, dy: (i - (lines.length - 1) / 2) * lh + size * 0.045 })),
+  }
+}
+function text(ctx, e, x, y, w, h) {
+  const layout = labelLayout(ctx, e, x, y, w, h)
+  if (!layout) return
+  ctx.save()
+  ctx.translate(layout.x, layout.y)
+  ctx.scale(layout.scale, layout.scale)
   ctx.fillStyle = e.ink
-  lines.forEach((s, i) => ctx.fillText(s, 0, (i - (lines.length - 1) / 2) * lh + size * 0.045))
+  layout.lines.forEach((row) => ctx.fillText(row.text, 0, row.dy))
   ctx.restore()
 }
 function tip(c, a, b, width) {
@@ -199,17 +209,17 @@ export function paint(ctx, e, image) {
   }
   ctx.restore()
 }
-export function exportImage(items, images) {
+export function exportCanvas(items, images, limit = 6000) {
   const b = visualBounds(items),
     c = document.createElement('canvas'),
-    scale = Math.min(2, 6000 / (b.w + 100), 6000 / (b.h + 100))
-  c.width = (b.w + 100) * scale
-  c.height = (b.h + 100) * scale
+    scale = Math.min(limit === 6000 ? 2 : 4, limit / (b.w + 100), limit / (b.h + 100))
+  c.width = Math.max(1, (b.w + 100) * scale)
+  c.height = Math.max(1, (b.h + 100) * scale)
   const ctx = c.getContext('2d')
   ctx.fillStyle = 'white'
   ctx.fillRect(0, 0, c.width, c.height)
   ctx.scale(scale, scale)
   ctx.translate(50 - b.x, 50 - b.y)
   items.forEach((e) => paint(ctx, e, images.get(e.src)))
-  return new Promise((resolve) => c.toBlob(resolve))
+  return c
 }

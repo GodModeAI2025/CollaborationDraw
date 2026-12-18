@@ -279,7 +279,10 @@ export class WorkshopPanel {
     chip.hidden = ms === 0
     chip.dataset.running = String(c.running)
     const text = (c.running ? '' : 'Ⅱ ') + heading(Math.ceil(ms / 1000))
-    if (chip.textContent !== text) chip.textContent = text
+    if (chip.textContent !== text) {
+      chip.textContent = text
+      chip.setAttribute('aria-label', text + ' · Timer' + (c.running ? '' : ' pausiert'))
+    }
   }
   viewControls() {
     const a = this.session

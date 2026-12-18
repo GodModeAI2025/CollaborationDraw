@@ -17,7 +17,7 @@ function fromText(text, markdown) {
     const title = (
       marks ? line.slice(marks[0].length) : line.trim().replace(/^(?:[-*+]|\d+[.)])\s+/, '')
     ).trim()
-    levels.push({ depth, title })
+    levels.push({ depth, title: markdown ? title.replace(/\\([\\\[\]<>*_~\x60])/g, '$1') : title })
   }
   return levels
 }

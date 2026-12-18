@@ -138,7 +138,7 @@ export class Structure {
         id: uid(),
         kind: 'section',
         name,
-        order: sections.length,
+        order: (sections.at(-1)?.order ?? -1) + 1,
         members: members(editor.board, editor.chosen).map((e) => e.id),
       }
       if (part.members.length && editor.update({ put: [part] })) $('sectionName').value = ''

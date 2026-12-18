@@ -1,3 +1,4 @@
+import { ordered } from '../model/structure.js'
 import { mermaid } from './mermaid.js'
 import { bpmn } from './bpmn.js'
 import { gliffy } from './gliffy.js'
@@ -84,14 +85,19 @@ export async function readDrawing(file) {
   const text = await file.text()
   return parseFile(/\.svg$/i.test(name) ? embeddedSvg(text) : text, name)
 }
-export async function mergeFiles(files, current) {
+export async function mergeFiles(files, current, choosePdf) {
+  let partial = current
   let added = [],
     records = [],
     warnings = new Set(),
     title = current.title,
     sketch = current.sketch
   for (const file of files) {
-    const data = await readDrawing(file)
+    const data =
+      choosePdf && (/\.pdf$/i.test(file.name) || file.type === 'application/pdf')
+        ? await choosePdf(file, partial)
+        : await readDrawing(file)
+    if (!data) return null
     for (const w of data.warnings) warnings.add(w)
     const items = data.board.items,
       existing = [...current.items, ...added]
@@ -107,9 +113,24 @@ export async function mergeFiles(files, current) {
       existing.length ? a.x + a.w + 100 - b.x : 0,
       existing.length ? a.y - b.y : 0,
     )
+    // Keep a multi-file drop in the same order as the import, even when
+    // different source files number their slides from zero.
+    const prior = ordered(partial, 'section')
+    if (prior.length) {
+      let last = prior.at(-1).order
+      for (const row of ordered(next, 'section')) {
+        row.order = ++last
+        if (!Number.isSafeInteger(last))
+          throw Error('Bitte die vorhandenen Abschnitte zuerst neu ordnen.')
+        delete row.home
+      }
+    }
     added.push(...next.items)
     records.push(...next.records)
-    project(title, [...existing, ...next.items], sketch, [...(current.records || []), ...records])
+    partial = project(title, [...existing, ...next.items], sketch, [
+      ...(current.records || []),
+      ...records,
+    ])
   }
   return { added, records, title, sketch, warnings: [...warnings] }
 }

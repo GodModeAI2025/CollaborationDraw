@@ -65,8 +65,10 @@ function page(root, warnings, records) {
     const g = n.querySelector('mxGeometry')
     const image = n
       .getAttribute('style')
-      ?.match(/(?:^|;)image=(data:image\/(?:png|jpeg|jpg|gif|webp);(?:base64,)?[\w+/=]+)(?:;|$)/i)
-    if (image) s.image = image[1].replace(/;(?!base64,)/, ';base64,')
+      ?.match(
+        /(?:^|;)image=(data:image\/(?:png|jpeg|jpg|gif|webp)(?:,|;(?:base64,)?)[\w+/=]+)(?:;|$)/i,
+      )
+    if (image) s.image = image[1].replace(/^(data:image\/\w+)(?:,|;(?:base64,)?)/i, '$1;base64,')
     const d = {
       n,
       g,

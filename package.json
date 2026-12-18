@@ -5,7 +5,7 @@
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
@@ -19,8 +19,10 @@
     "test:preview": "node scripts/test-preview.js",
     "test:reference": "node tests/reference.js",
     "test:join": "node tests/join.js",
-    "test:workspace": "node tests/workshop.js && node tests/structure.js && node tests/mind.js && node tests/diagram.js && node tests/table.js && node tests/formats.js",
-    "test:team": "node tests/team.js"
+    "test:workspace": "node tests/workshop.js && node tests/structure.js && node tests/mind.js && node tests/diagram.js && node tests/table.js && node tests/formats.js && node tests/exchange.js && node tests/viewport.js",
+    "test:accessibility": "node tests/accessibility.js",
+    "test:team": "node tests/team.js",
+    "test:versions": "node tests/versions.js"
   },
   "dependencies": {
     "@daviroo/iroh-web": "0.1.2",
@@ -28,12 +30,14 @@
     "@fontsource-variable/dm-sans": "5.3.1",
     "fflate": "0.8.4",
     "lucide": "1.94.0",
+    "pdfjs-dist": "6.5.438",
     "peerjs": "1.5.5",
     "qrcode": "1.5.4",
     "roughjs": "4.6.6",
     "three": "0.187.0"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
     "jsqr": "1.4.0",
     "playwright": "1.65.1",
     "prettier": "3.10.3",

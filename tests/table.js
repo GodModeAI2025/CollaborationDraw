@@ -1,5 +1,18 @@
 import assert from 'node:assert/strict'
-import { launch, page, project, errors, tick, clean, count, same, engine } from './support.js'
+import {
+  launch,
+  page,
+  project,
+  errors,
+  tick,
+  clean,
+  count,
+  same,
+  engine,
+  file,
+  menu,
+  drag,
+} from './support.js'
 import { visible } from '../src/model/board.js'
 const browser = await launch()
 try {
@@ -55,9 +68,55 @@ try {
   assert.equal(visible((await project(p)).items).at(-1).fill, '#bff1df')
   const linked = await project(p)
   assert.equal(visible(linked.items).at(-1).text, '6')
+  await click('closePanel')
+  await tick(p)
+  const handle = await p.locator('#overlay .selection i').nth(2).boundingBox()
+  assert.ok(handle)
+  await drag(
+    p,
+    handle.x + handle.width / 2,
+    handle.y + handle.height / 2,
+    handle.x + 81,
+    handle.y + 62,
+  )
+  const resized = (await project(p)).items.at(-1)
+  assert.notEqual(resized.w, linked.items.at(-1).w)
+  assert.equal(resized.text, linked.items.at(-1).text, 'A resize must preserve the original label')
+  assert.equal(resized.fill, linked.items.at(-1).fill, 'A resize must preserve the original fill')
+  await click('undo')
+  await same(p, linked)
   await p.reload()
   await count(p, 13)
   await same(p, linked)
+  await open()
+  await click('tables')
+  await click('wholeTable')
+  await click('tab-structure')
+  await fill('layerName', 'Datenquelle')
+  await click('addLayer')
+  await p
+    .locator('#layerList .card')
+    .filter({ hasText: 'Datenquelle' })
+    .locator('[data-visibility]')
+    .click()
+  await p.locator('#stage[data-shown="1"]').waitFor()
+  await click('closePanel')
+  await menu(p, 'Auswahl und Formate …')
+  await p.locator('#outputFormat').selectOption('svg')
+  const onlyResult = (await file(p, () => click('saveOutput'))).buffer.toString()
+  assert.match(onlyResult, />6<\/text>/)
+  assert.ok(onlyResult.includes('#bff1df'))
+  assert.ok(!onlyResult.includes('Anzahl'))
+  await click('workspace')
+  await click('tab-objects')
+  await fill('objectSearch', '6')
+  await tick(p)
+  assert.equal(
+    await p.locator('#objectList button').count(),
+    2,
+    'Search finds the formula result and its bound display',
+  )
+  await click('closePanel')
   await clean(p)
   await open()
   await click('closePanel')

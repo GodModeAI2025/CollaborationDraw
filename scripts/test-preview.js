@@ -10,12 +10,17 @@ const server = await preview({
 })
 try {
   const { port } = server.httpServer.address()
-  const child = spawn(process.execPath, [process.env.npm_execpath, 'run', 'test:browser'], {
-    stdio: 'inherit',
-    env: { ...process.env, BOARD_URL: 'http://127.0.0.1:' + port + '/' },
-  })
-  const [code] = await once(child, 'exit')
-  process.exitCode = code ?? 1
+  for (const script of ['test:browser', 'test:workspace', 'test:accessibility']) {
+    const child = spawn(process.execPath, [process.env.npm_execpath, 'run', script], {
+      stdio: 'inherit',
+      env: { ...process.env, BOARD_URL: 'http://127.0.0.1:' + port + '/' },
+    })
+    const [code] = await once(child, 'exit')
+    if (code !== 0) {
+      process.exitCode = code ?? 1
+      break
+    }
+  }
 } finally {
   await server.close()
 }

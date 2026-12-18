@@ -1,5 +1,6 @@
 import './workspace.css'
 import { $, icon } from './icons.js'
+import { computed } from '../model/tables.js'
 import { visualBounds, center, clamp } from '../model/board.js'
 import { WorkshopPanel } from './workshop.js'
 import { templatePanel } from './templates.js'
@@ -60,8 +61,8 @@ function objects(ui) {
     update(true)
   }
   $('showObject').onclick = () => {
-    ui.show(editor.visibleSelection)
     ui.close(true)
+    ui.show(editor.visibleSelection)
   }
   const luminosity = (color) => {
     let value = color.slice(1)
@@ -75,10 +76,11 @@ function objects(ui) {
   function update(changed) {
     if (el.hidden) return
     const list = $('objectList')
-    const selection = editor.chosen
+    const displayed = computed(editor.board.items)
+    const selection = displayed.filter((e) => editor.selected.has(e.id))
     if (changed) {
       const q = $('objectSearch').value.toLocaleLowerCase('de')
-      const rows = editor.board.items.filter((e) =>
+      const rows = displayed.filter((e) =>
         (e.text + ' ' + typeNames[e.type]).toLocaleLowerCase('de').includes(q),
       )
       $('found').textContent = rows.length + ' Treffer'
@@ -280,6 +282,23 @@ export class Workspace {
     this.pages.set(id, { page, button })
     return page
   }
+  gutter() {
+    if ($('panel').hidden || innerWidth <= 720 || innerHeight <= 595) return 0
+    return Math.max(0, this.editor.stage.w - $('panel').getBoundingClientRect().left)
+  }
+  // Adapt an already fitted overview, never an intentional pan, custom
+  // zoom, shared presentation or a guest's view of the host.
+  reframe() {
+    if (this.structure.slide || this.workshop.following || this.room.workshop.view) return
+    if (!this.editor.isFitted() || this.editor.fitted.right === this.gutter()) return
+    // Drawing after the previous fit can change the extent while leaving
+    // the camera unchanged. Changing tools must not recenter that drawing.
+    if (!$('panel').hidden) {
+      const area = visualBounds(this.editor.scene())
+      if (['x', 'y', 'w', 'h'].some((key) => area[key] !== this.editor.fitted.area[key])) return
+    }
+    this.editor.fit()
+  }
   open(id = this.active) {
     this.active = id
     $('menu').hidden = true
@@ -294,10 +313,12 @@ export class Workspace {
     $('panel').scrollTop = 0
     this.pages.get(id).button.focus({ preventScroll: true })
     this.status()
+    this.reframe()
   }
   close(canvas = false) {
     $('panel').hidden = true
     $('workspace').setAttribute('aria-expanded', 'false')
+    this.reframe()
     $(canvas ? 'stage' : 'workspace').focus({ preventScroll: true })
   }
   show(items) {
@@ -305,6 +326,10 @@ export class Workspace {
     const s = this.editor.stage
     const b = visualBounds(items)
     const c = center(b)
+    if (this.gutter()) {
+      s.fit(items, this.gutter())
+      return
+    }
     s.x = c.x
     s.y = c.y
     s.zoom = clamp(

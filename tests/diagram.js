@@ -34,11 +34,20 @@ try {
   assert.equal(edge.ortho, true)
   assert.equal(edge.from, data.items[0].id)
   assert.equal(edge.to, data.items[1].id)
+  const camera = () =>
+    p.locator('#stage').evaluate((n) => [n.style.backgroundPosition, n.style.backgroundSize])
+  const placed = await camera()
   await open()
   await select('fromSide', 'north')
   await select('toSide', 'west')
   await click('useRoute')
   await click('closePanel')
+  await tick(p)
+  assert.deepEqual(
+    await camera(),
+    placed,
+    'Editing connector properties must preserve manual placement',
+  )
   const routed = await project(p)
   assert.equal(routed.items[2].entry, 'west')
   assert.equal(routed.items[2].exit, 'north')

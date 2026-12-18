@@ -9,7 +9,7 @@ import {
   SRGBColorSpace,
   LinearFilter,
 } from 'three'
-import { paint, exportImage } from './paint.js'
+import { paint, exportCanvas } from './paint.js'
 import { bounds, visualBounds, clamp } from '../model/board.js'
 
 // The camera and pointer share the same world units. Textures are cached per
@@ -71,14 +71,14 @@ export class Stage {
     this.y += before.y - after.y
     this.refresh()
   }
-  fit(items) {
+  fit(items, right = 0) {
     const b = visualBounds(items),
       mobile = this.w <= 720 || this.h < 540
     this.y = b.y + b.h / 2
     this.zoom = items.length
       ? clamp(
           Math.min(
-            (this.w - (mobile ? 36 : 178)) / Math.max(1, b.w),
+            (this.w - right - (mobile ? 36 : 178)) / Math.max(1, b.w),
             (this.h - (mobile ? 220 : 196)) / Math.max(1, b.h),
             1.25,
           ),
@@ -86,9 +86,10 @@ export class Stage {
           8,
         )
       : 1
-    this.x = b.x + b.w / 2 - (mobile ? 0 : 15) / this.zoom
+    this.x = b.x + b.w / 2 + (right / 2 - (mobile ? 0 : 15)) / this.zoom
     this.y += (mobile ? 24 : 0) / this.zoom
     this.refresh()
+    return b
   }
   drop(id) {
     const mesh = this.cache.get(id)
@@ -198,8 +199,19 @@ export class Stage {
     for (const id of this.cache.keys()) if (!shown.has(id)) this.drop(id)
     if (this.renderer) this.renderer.render(this.scene, camera)
   }
-  async png(items) {
+  async loadImages(items) {
     await Promise.all(items.filter((e) => e.src).map((e) => this.image(e).decode()))
-    return exportImage(items, this.images)
+  }
+  async snapshot(items, limit) {
+    await this.loadImages(items)
+    return exportCanvas(items, this.images, limit)
+  }
+  async png(items) {
+    const canvas = await this.snapshot(items)
+    return new Promise((resolve, reject) =>
+      canvas.toBlob((blob) =>
+        blob ? resolve(blob) : reject(Error('PNG konnte nicht erstellt werden.')),
+      ),
+    )
   }
 }

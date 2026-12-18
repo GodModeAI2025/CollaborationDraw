@@ -8,6 +8,7 @@ import { Room } from './collaboration/room.js'
 import { invitation, inviteHash, pastedInvite } from './collaboration/invitation.js'
 import { Editor } from './editor/editor.js'
 import { enableClipboard } from './editor/clipboard.js'
+import { exchange } from './editor/exchange.js'
 import { Workspace } from './editor/workspace.js'
 import { mount, icon, $ } from './editor/icons.js'
 
@@ -103,6 +104,7 @@ const editor = new Editor(initial, {
   frame: (scene) => workspace?.frame(scene),
   compatible: (board) => room.compatible(board),
   reset: () => workspace?.reset(),
+  gutter: () => workspace?.gutter(),
   beam: (p) => workspace?.workshop.beam(p),
   edit: (tx) => room.edit(tx),
   move: (p, preview) => room.move(p, preview),
@@ -242,10 +244,11 @@ async function ingest(files) {
   try {
     const old = editor.board
     const replacingSample = sample
-    const { added, records, title, sketch, warnings } = await mergeFiles(
-      files,
-      sample ? project('') : old,
+    const result = await mergeFiles(files, sample ? project('') : old, async (file, partial) =>
+      (await import('./editor/pdf-import.js')).choosePdf(workspace, file, partial),
     )
+    if (!result) return
+    const { added, records, title, sketch, warnings } = result
     if (!added.length) throw Error('Keine Objekte zum Hinzufügen')
     // Applying a guest's own acknowledgement can materialize a new object
     // with identical content while File.text() is still resolving.
@@ -363,6 +366,7 @@ $('project').onclick = () =>
     '-',
     ['FileUp', 'Dateien importieren', () => $('files').click()],
     ['FileImage', 'Als PNG exportieren', png],
+    ['Download', 'Auswahl und Formate …', () => exchange(workspace)],
     '-',
     ['Info', 'Hilfe und Beispiele', help],
   ])
@@ -370,6 +374,7 @@ $('export').onclick = () =>
   showMenu($('export'), [
     ['Save', 'Projekt speichern (.cdraw)', saveProject],
     ['FileImage', 'PNG exportieren', png],
+    ['Download', 'Auswahl und Formate …', () => exchange(workspace)],
   ])
 $('palette').onclick = () => {
   const chosen = editor.chosen.filter(stylable)
@@ -477,10 +482,12 @@ function help() {
     <details><summary>Import und Beispiele</summary>
       <p>Wähle Dateien zusammen aus oder ziehe sie auf das Board. Der erste Import ersetzt das unveränderte Beispiel. Weitere Zeichnungen landen daneben. Du kannst auch Objekte oder Text einfügen.</p>
       <p>Aus draw.io und Excalidraw werden bearbeitbare Objekte. Bei PNG und SVG sind dafür eingebettete Projektdaten erforderlich. Ausgeblendete draw.io-Inhalte werden ausgelassen. Prüfe das Ergebnis vor dem Teilen und behalte die Originale.</p>
+      <p>PDF-Seiten werden erst nach deiner Auswahl als fixierte Bilder eingefügt. Eingerückter Text, FreeMind, XMind, MindManager und einfache RTF-Gliederungen liefern Themen. CSV und TSV ergeben Tabellen. Weitere Formate und Beispiele findest du unter Diagramm.</p>
       <p><a download href="./examples/ablauf.drawio">draw.io-Beispiel</a> · <a download href="./examples/skizze.excalidraw">Excalidraw-Beispiel</a></p>
     </details>
+    <details><summary>Arbeitsbereich und Ansichten</summary><p>W oder die Schaltfläche neben dem Projektnamen öffnet den Arbeitsbereich. Whiteboard, Mindmap und Diagramm zeigen dasselbe Projekt. In der Mindmap gelten Fokus und eingeklappte Äste nur für dich. Erst „Übernehmen“ verschiebt die Formen auf dem Board. M schaltet die Minikarte ein und aus.</p><p>Unter Workshop findest du Laser, Timer und Abstimmung. Stille Ideen bleiben bis zur Freigabe in diesem Tab. Team enthält den flüchtigen Chat und die im Projekt gespeicherten Kommentare.</p></details>
     <details><summary>Zusammenarbeiten</summary><p>Aktiviere beim Einladen „Automatisch verbinden“ und lasse den Gastgeber-Tab geöffnet. Alle mit Link dürfen das ganze Board bearbeiten und sichern. Zwischen WLAN und Mobilfunk kann der Gast über das verschlüsselte Test-Relay beitreten. Nutze dafür einen aktuellen Link.</p></details>
-    <details><summary>Speichern und Export</summary><p>Strg/⌘ + S lädt eine bearbeitbare .cdraw-Datei herunter. Der Browser merkt sich einen lokalen Entwurf, soweit Platz vorhanden ist. Gastprojekte werden nur auf Wunsch heruntergeladen. PNG exportiert ein Bild ohne Bearbeitungsdaten.</p></details>
+    <details><summary>Speichern und Export</summary><p>Strg/⌘ + S lädt eine bearbeitbare .cdraw-Datei herunter. Der Browser merkt sich einen lokalen Entwurf, soweit Platz vorhanden ist. Gastprojekte werden nur auf Wunsch heruntergeladen. PNG exportiert ein Bild ohne Bearbeitungsdaten.</p><p>Unter „Auswahl und Formate …“ im Projektmenü wählst du den sichtbaren Inhalt, eine Auswahl oder einen Abschnitt. Alle Abschnitte zusammen ergeben ein mehrseitiges PDF. Für SVG, Markdown, FreeMind, XMind, draw.io und Excalidraw nennt die Vorschau mögliche Verluste. Sichere das Original als Projekt.</p></details>
     <p><a href="./licenses.txt" target="_blank" rel="noopener">Lizenzen</a></p>`,
   )
 }
@@ -510,7 +517,7 @@ function status() {
         : 'Einladen'
   $('share').setAttribute(
     'aria-label',
-    room.online ? 'Live-Sitzung' : join ? 'Beitreten' : 'Einladen',
+    $('share').querySelector('span').textContent + (room.online ? ' · Sitzung' : ''),
   )
   $('status').hidden = !!join
   $('share').dataset.route = room.online
