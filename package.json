@@ -18,7 +18,9 @@
     "test:slow": "node tests/slow.js",
     "test:preview": "node scripts/test-preview.js",
     "test:reference": "node tests/reference.js",
-    "test:join": "node tests/join.js"
+    "test:join": "node tests/join.js",
+    "test:workspace": "node tests/workshop.js",
+    "test:team": "node tests/team.js"
   },
   "dependencies": {
     "@daviroo/iroh-web": "0.1.2",

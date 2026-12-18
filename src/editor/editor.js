@@ -323,6 +323,7 @@ export class Editor {
     $('title').textContent = this.board.title
     document.title = this.board.title + ' · CollaborationDraw'
     this.root.dataset.count = this.board.items.length
+    this.events.frame?.(scene)
   }
   cursor(id, m, user) {
     if (!user) return
@@ -446,11 +447,20 @@ export class Editor {
       }
       return
     }
-    const d = (this.drag = { p, screen, pid: ev.pointerId, type: this.tool })
+    const d = (this.drag = {
+      p,
+      screen,
+      pid: ev.pointerId,
+      type: this.tool === 'marker' ? 'pen' : this.tool,
+    })
     if (ev.button === 1 || this.space || this.tool === 'pan') {
       d.type = 'pan'
       d.x = s.x
       d.y = s.y
+      return
+    }
+    if (d.type === 'laser') {
+      this.events.beam(p)
       return
     }
     const target = this.at(p)
@@ -525,6 +535,10 @@ export class Editor {
       const { p, type } = d
       if (!d.moved && length(screen, d.screen) < 3) return
       d.moved = true
+      if (type === 'laser') {
+        this.events.beam(q)
+        return
+      }
       if (type === 'pan') {
         s.x = d.x - (screen.x - d.screen.x) / s.zoom
         s.y = d.y - (screen.y - d.screen.y) / s.zoom
@@ -566,7 +580,7 @@ export class Editor {
         const t = this.at(q)
         if (t) d.erase.add(t.id)
       } else {
-        const style = { ...this.pen, id: d.id, type, ink: this.pen.stroke }
+        const style = { ...this.strokeStyle(), id: d.id, type, ink: this.pen.stroke }
         if (pathTypes.includes(type)) {
           if (
             type === 'pen' &&
@@ -596,6 +610,11 @@ export class Editor {
       this.events.move(q, this.preview[0])
       this.lastMove = performance.now()
     }
+  }
+  strokeStyle() {
+    return this.tool === 'marker'
+      ? { ...this.pen, stroke: '#ffca24', width: 23, opacity: 0.43, rough: false }
+      : this.pen
   }
   shape(type, id, b) {
     const note = type === 'note'
@@ -648,7 +667,7 @@ export class Editor {
       this.preview = [
         element(
           line([[p.x, p.y], end], {
-            ...this.pen,
+            ...this.strokeStyle(),
             id: d.id,
             type,
             from: d.from,
@@ -744,7 +763,12 @@ export class Editor {
     }
     window.addEventListener('keydown', (e) => {
       this.middlePan = false
-      if ($('dialog').open || e.target.matches('input,textarea')) return
+      if (
+        $('dialog').open ||
+        e.defaultPrevented ||
+        e.target.matches('input,textarea,select,[contenteditable=true]')
+      )
+        return
       const mod = e.metaKey || e.ctrlKey,
         k = e.key.toUpperCase()
       if (mod) {

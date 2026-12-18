@@ -1,5 +1,13 @@
 import {
   createElement,
+  PanelRight,
+  LayoutTemplate,
+  List,
+  Timer,
+  Map,
+  Highlighter,
+  Target,
+  Presentation,
   CloudCheck,
   CircleHelp,
   TextCursorInput,
@@ -43,6 +51,14 @@ import {
   PenTool,
 } from 'lucide'
 const icons = {
+  PanelRight,
+  LayoutTemplate,
+  List,
+  Timer,
+  Map,
+  Highlighter,
+  Target,
+  Presentation,
   CloudCheck,
   CircleHelp,
   TextCursorInput,

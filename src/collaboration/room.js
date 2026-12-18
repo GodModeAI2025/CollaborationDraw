@@ -1,6 +1,7 @@
 import { uid, project, MAX_BYTES, element } from '../model/board.js'
 import { normalize, apply } from '../model/changes.js'
 import { inviteHash } from './invitation.js'
+import { Workshop } from './workshop.js'
 export { invitation } from './invitation.js'
 
 export const colors = [
@@ -113,6 +114,7 @@ export class Room {
     this.users = []
     this.pending = []
     this.seq = 0
+    this.workshop = new Workshop(this, send)
   }
   get guest() {
     return !!this.join
@@ -310,6 +312,7 @@ export class Room {
     const leave = () => {
       closed = true
       clearTimeout(timer)
+      this.workshop.remove(c)
       if (this.connections.delete(c)) this.announce()
     }
     c.on('close', leave)
@@ -338,12 +341,16 @@ export class Room {
           }
           this.connections.set(c, user)
           monitor(c, leave)
+          const features =
+            m.canvas === 2 ? { canvas: 2, ticket: this.workshop.add(c, m.ticket) } : {}
           send(c, {
             type: 'welcome',
+            ...features,
             me: user,
             users: [this.me, ...this.connections.values()],
             board: this.events.get(),
           })
+          this.workshop.sync(c)
           this.announce()
           return
         }
@@ -354,7 +361,9 @@ export class Room {
           return
         }
         const { id } = this.connections.get(c)
-        if (m.type === 'edit') {
+        if (m.type === 'workshop') {
+          if (data.length <= 4096) this.workshop.handle(c, m)
+        } else if (m.type === 'edit') {
           const tx = normalize(m.tx)
           try {
             this.events.set(apply(this.events.get(), tx))
@@ -388,7 +397,9 @@ export class Room {
       this.progress('Verbindung steht. Das Board wird geladen …')
       // Keep the host informed even before the complete welcome arrives.
       monitor(c, lost, () => !this.online)
-      send(c, { type: 'hello', key: this.key, name: this.me.name })
+      const ticket =
+        this.returning && this.returning.room === this.room ? this.returning.ticket : undefined
+      send(c, { type: 'hello', key: this.key, name: this.me.name, canvas: 2, ticket })
     }
     const lost = () => {
       if (!active()) return
@@ -416,6 +427,8 @@ export class Room {
         if (m.type === 'welcome' && !this.online) {
           this.me = m.me
           this.users = m.users || [this.me]
+          this.workshop.hostCapable = m.canvas === 2
+          if (this.workshop.hostCapable) this.returning = { room: this.room, ticket: m.ticket }
           this.canonical = project(m.board.title, m.board.items, m.board.sketch)
           this.update('ready')
           this.events.set(this.canonical, true)
@@ -425,7 +438,9 @@ export class Room {
             return this.fail(
               'Die Sitzung wurde beendet. Du kannst den letzten Stand als Kopie sichern.',
             )
-          if (m.type === 'users') {
+          if (m.type === 'workshop') {
+            if (data.length <= 64000) this.workshop.receive(m)
+          } else if (m.type === 'users') {
             this.users = m.users
             this.events.status()
           } else if (m.type === 'cursor') {
@@ -487,6 +502,7 @@ export class Room {
     const channels = [...this.connections.keys(), this.host]
     this.host = null
     this.connections.clear()
+    this.workshop.reset()
     this.stopPeer()
     this.relayController?.abort()
     for (const c of channels) c?.close()

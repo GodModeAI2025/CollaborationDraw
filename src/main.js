@@ -7,6 +7,7 @@ import { Room } from './collaboration/room.js'
 import { invitation, inviteHash, pastedInvite } from './collaboration/invitation.js'
 import { Editor } from './editor/editor.js'
 import { enableClipboard } from './editor/clipboard.js'
+import { Workspace } from './editor/workspace.js'
 import { mount, icon, $ } from './editor/icons.js'
 
 mount()
@@ -64,7 +65,9 @@ function changed() {
     saveTimer = setTimeout(saveLocal, 220)
   }
 }
+let workspace
 const room = new Room({
+  workshop: (action, data) => workspace?.workshop.event(action, data),
   status: () => status(),
   get: () => editor.board,
   set: (board, first) => {
@@ -87,6 +90,8 @@ const room = new Room({
 const locked = () => !!join || room.online || room.state === 'connecting'
 const editor = new Editor(initial, {
   changed,
+  frame: (scene) => workspace?.frame(scene),
+  beam: (p) => workspace?.workshop.beam(p),
   edit: (tx) => room.edit(tx),
   move: (p, preview) => room.move(p, preview),
   save: saveProject,
@@ -193,9 +198,16 @@ async function ingest(files) {
   if (!files.length) return
   try {
     const old = editor.board
+    const replacingSample = sample
     const { added, title, sketch, warnings } = await mergeFiles(files, sample ? project('') : old)
     if (!added.length) throw Error('Keine Objekte zum Hinzufügen')
-    if (editor.board !== old) throw Error('Das Board hat sich geändert. Bitte erneut importieren.')
+    // Applying a guest's own acknowledgement can materialize a new object
+    // with identical content while File.text() is still resolving.
+    if (
+      sample !== replacingSample ||
+      (editor.board !== old && JSON.stringify(editor.board) !== JSON.stringify(old))
+    )
+      throw Error('Das Board hat sich geändert. Bitte erneut importieren.')
     const remove = sample ? old.items.map((e) => e.id) : []
     if (
       editor.commit(
@@ -299,6 +311,7 @@ $('project').onclick = () =>
     ['PencilLine', 'Umbenennen', rename],
     ['FolderOpen', 'Projekt öffnen', editor.events.open, locked()],
     ['Save', 'Projekt speichern', saveProject],
+    ['PanelRight', 'Arbeitsbereich', () => workspace.open()],
     '-',
     ['FileUp', 'Dateien importieren', () => $('files').click()],
     ['FileImage', 'Als PNG exportieren', png],
@@ -396,6 +409,7 @@ function help() {
     ['Text, Notiz und Radierer', 'T / N / E'],
     ['Ansicht bewegen', 'Leertaste + Ziehen'],
     ['Zoom und alles anzeigen', '+ / − / F'],
+    ['Arbeitsbereich und Minikarte', 'W / M'],
     ['Beschriften und neue Zeile', 'Enter / ⇧ Enter'],
     ['Auswahl verschieben', 'Pfeiltasten, ⇧ für 10'],
     ['Abbrechen und abwählen', 'Esc'],
@@ -435,6 +449,7 @@ function avatar(u) {
   return a
 }
 function status() {
+  workspace?.status()
   if (room.online && !join && sample) changed()
   editor.members(room.users)
   $('people').replaceChildren(...(room.users.length ? room.users : [{ name: 'Du' }]).map(avatar))
@@ -670,6 +685,7 @@ enableClipboard(editor, ingest, (link) => {
   if (locked()) warn('Du bist schon in einer Sitzung. Öffne den Link in einem neuen Tab.')
   else pasteDialog(link)
 })
+workspace = new Workspace({ editor, room, warn, ingest, download, session, locked, saveProject })
 status()
 if (join) session()
 else if (location.hash.startsWith('#join')) {

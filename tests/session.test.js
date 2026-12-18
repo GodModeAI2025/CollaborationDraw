@@ -217,3 +217,89 @@ for (const route of ['direct', 'relay']) {
     }
   })
 }
+
+function participant(r, ticket) {
+  const c = new Channel()
+  r.accept(c)
+  c.receive({ type: 'hello', key: base.key, name: 'Gast', canvas: 2, ticket })
+  return c
+}
+const packets = (c, action) => c.sent.filter((m) => m.type === 'workshop' && m.action === action)
+
+test('a late guest gets the paused clock while an older client still edits version one', () => {
+  const r = host()
+  try {
+    const old = guest(r)
+    const a = participant(r)
+    assert.equal(a.sent[0].canvas, 2)
+    r.workshop.command('start', { ms: 120000 })
+    const round = packets(a, 'clock').at(-1).round
+    a.receive({ type: 'workshop', action: 'end' })
+    assert.equal(r.workshop.clock.running, true)
+    r.workshop.command('pause')
+    const b = participant(r)
+    const paused = packets(b, 'clock').at(-1)
+    assert.equal(paused.running, false)
+    assert.equal(paused.round, round)
+    assert.ok(paused.ms > 119000 && paused.ms <= 120000)
+    assert.equal(packets(old, 'clock').length, 0)
+    old.receive({ type: 'edit', tx: { set: [], remove: [], title: 'Weiter' } })
+    assert.equal(r.events.get().title, 'Weiter')
+    assert.equal(r.workshop.command('start', { ms: Infinity }), false)
+  } finally {
+    r.stop()
+  }
+})
+test('votes stay bound to the approved seat after retry, never to the chosen display name', () => {
+  const r = host()
+  try {
+    const a = participant(r)
+    const { ticket } = a.sent[0]
+    assert.ok(ticket)
+    const before = r.events.get()
+    r.workshop.command('open', { targets: ['s'], budget: 2 })
+    const { round } = packets(a, 'poll').at(-1)
+    const vote = { type: 'workshop', action: 'vote', round, target: 's', nonce: 'point1' }
+    a.receive({ ...vote, target: 'missing' })
+    a.receive(vote)
+    a.receive(vote)
+    assert.equal(packets(a, 'poll').at(-1).left, 1)
+    a.close()
+    const b = participant(r, ticket)
+    assert.equal(packets(b, 'poll').at(-1).left, 1)
+    const other = participant(r)
+    assert.equal(packets(other, 'poll').at(-1).eligible, false)
+    assert.ok(!JSON.stringify(other.sent).includes(ticket))
+    other.receive({ ...vote, nonce: 'point2', ticket })
+    b.receive({ ...vote, nonce: 'point2' })
+    b.receive({ ...vote, nonce: 'point3' })
+    assert.equal(packets(b, 'poll').at(-1).left, 0)
+    r.workshop.command('close')
+    assert.equal(packets(other, 'poll').at(-1).targets[0].votes, 2)
+    assert.deepEqual(r.events.get(), before)
+  } finally {
+    r.stop()
+  }
+})
+test('camera and laser packets use validated coordinates and the actual sender', () => {
+  const r = host()
+  try {
+    const a = participant(r),
+      b = participant(r)
+    assert.ok(r.workshop, 'Workshop channel available')
+    const view = { x: 22, y: 7, w: 1500, h: 700 }
+    r.workshop.command('view', view)
+    assert.deepEqual(packets(b, 'view').at(-1).area, view)
+    a.receive({ type: 'workshop', action: 'view', id: 'host', area: null })
+    a.receive({ type: 'workshop', action: 'laser', x: 1e9, y: 2 })
+    a.receive({ type: 'workshop', action: 'laser', x: 4, y: 3, id: 'host' })
+    assert.deepEqual(packets(b, 'view').at(-1).area, view)
+    assert.equal(packets(b, 'laser').length, 1)
+    assert.equal(packets(b, 'laser')[0].id, a.sent[0].me.id)
+    assert.equal(r.events.get().items.length, 1)
+    r.workshop.command('hide')
+    assert.equal(packets(b, 'view').at(-1).area, null)
+  } finally {
+    r.stop()
+  }
+})

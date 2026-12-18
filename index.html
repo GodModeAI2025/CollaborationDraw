@@ -19,6 +19,14 @@
       </button>
       <span id="status" title="Lokal gespeichert"><i data-i="CloudCheck"></i></span>
       <div class="flex"></div>
+      <button
+        id="workspace"
+        aria-expanded="false"
+        aria-controls="panel"
+        title="Arbeitsbereich öffnen (W)"
+      >
+        <i data-i="PanelRight"></i><span id="modeName">Whiteboard</span><i data-i="ChevronDown"></i>
+      </button>
       <button id="import" class="withtext"><i data-i="FileUp"></i><span>Importieren</span></button>
       <button id="export" title="Exportieren"><i data-i="Download"></i></button>
       <i class="sep"></i>
@@ -28,6 +36,7 @@
     <main id="stage" tabindex="0" aria-label="Zeichenfläche">
       <div id="overlay"></div>
       <div id="cursors"></div>
+      <div id="beams" aria-hidden="true"></div>
       <textarea id="typing" aria-label="Text bearbeiten" maxlength="8000" hidden></textarea>
     </main>
     <nav class="bar" id="tools" aria-label="Zeichenwerkzeuge"></nav>
@@ -63,6 +72,23 @@
     </div>
     <button class="bar" id="help" title="Hilfe und Tastenkürzel">
       <i data-i="CircleHelp"></i>
+    </button>
+    <aside id="panel" hidden aria-label="Arbeitsbereich">
+      <div class="panel-top">
+        <h2>Arbeitsbereich</h2>
+        <button id="closePanel" title="Arbeitsbereich schließen"><i data-i="X"></i></button>
+      </div>
+      <div id="modes" hidden role="group" aria-label="Arbeitsweise"></div>
+      <nav id="sections" aria-label="Bereiche"></nav>
+      <div id="pages"></div>
+    </aside>
+    <div id="roomTools">
+      <button id="clockChip" hidden title="Timer"></button>
+      <button id="followChip" hidden aria-pressed="false"></button>
+      <button id="toolChip" hidden></button>
+    </div>
+    <button id="mapBox" hidden title="Minikarte · Zum Zeichnungsbereich springen">
+      <canvas id="minimap" width="424" height="260"></canvas>
     </button>
     <section class="bar" id="menu" hidden></section>
     <div id="toast" role="status" hidden></div>

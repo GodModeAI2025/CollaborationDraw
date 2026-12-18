@@ -7,7 +7,7 @@ const ignore = (e) =>
   !e.clipboardData ||
   $('dialog').open ||
   !$('typing').hidden ||
-  e.target.matches?.('input,textarea,[contenteditable=true]')
+  e.target.matches?.('input,textarea,select,[contenteditable=true]')
 
 // Use only the clipboard event initiated by the user. No background reads.
 export function enableClipboard(editor, ingest, invitation) {
