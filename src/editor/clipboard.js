@@ -1,4 +1,4 @@
-import { project, element, bounds, MAX_BYTES } from '../model/board.js'
+import { project, element, bounds, copyGraph, MAX_BYTES } from '../model/board.js'
 import { textBox } from '../model/style.js'
 import { related } from '../model/structure.js'
 import { $ } from './icons.js'
@@ -16,8 +16,7 @@ export function enableClipboard(editor, ingest, invitation) {
     if (ignore(e) || !editor.selected.size) return
     const text = JSON.stringify({
       type: clipboardType,
-      items: editor.visibleSelection,
-      records: related(editor.board, editor.chosen),
+      ...copyGraph(editor.visibleSelection, related(editor.board, editor.chosen)),
     })
     e.clipboardData.setData('text/plain', text)
     e.preventDefault()

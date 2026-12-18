@@ -106,6 +106,16 @@ function pointer(m) {
     preview: m.preview && !m.preview.src ? element(m.preview) : null,
   }
 }
+// Separate file version and editing capabilities. A client with layers may
+// still be too old for the topic hierarchy within the same project.
+const model = 3
+function supported(peer) {
+  return peer?.canvas === 2 ? (Number.isSafeInteger(peer.model) ? peer.model : 2) : 1
+}
+function required(board) {
+  if (board.items.some((e) => e.topic)) return 3
+  return board.version
+}
 function touched(tx) {
   return [
     ...tx.set.map((e) => e.id),
@@ -131,13 +141,15 @@ export class Room {
   }
   compatible(board) {
     if (board.version === 1 || !this.online) return true
+    const needed = required(board)
     return this.guest
-      ? this.workshop.hostCapable && this.users.slice(1).every((u) => u.canvas === 2)
-      : this.connections.size === this.workshop.seats.size
+      ? this.hostModel >= needed && this.users.slice(1).every((u) => supported(u) >= needed)
+      : [...this.connections.values()].every((u) => supported(u) >= needed)
   }
   publish(m) {
     m.revision = ++this.revision
-    for (const key of touched(m.tx)) {
+    const parents = m.tx.set.flatMap((e) => (e.topic?.parent ? ['branch:' + e.topic.parent] : []))
+    for (const key of [...touched(m.tx), ...parents]) {
       this.recent.delete(key)
       this.recent.set(key, { revision: this.revision, id: m.id })
     }
@@ -365,7 +377,7 @@ export class Room {
             return
           }
           clearTimeout(timer)
-          if (m.canvas !== 2 && this.events.get().version > 1) {
+          if (supported(m) < required(this.events.get())) {
             closed = true
             send(c, { type: 'denied', reason: 'version' })
             setTimeout(() => c.close(), 350)
@@ -373,7 +385,7 @@ export class Room {
           }
           const user = {
             id: token(),
-            ...(m.canvas === 2 ? { canvas: 2 } : {}),
+            ...(m.canvas === 2 ? { canvas: 2, model: supported(m) } : {}),
             name: nameOf(m.name),
             route: c.route === 'relay' ? 'relay' : 'direct',
             color: colors.find((color) => !this.users.some((u) => u.color === color)),
@@ -381,7 +393,7 @@ export class Room {
           this.connections.set(c, user)
           monitor(c, leave)
           const features =
-            m.canvas === 2 ? { canvas: 2, ticket: this.workshop.add(c, m.ticket) } : {}
+            m.canvas === 2 ? { canvas: 2, model, ticket: this.workshop.add(c, m.ticket) } : {}
           send(c, {
             type: 'welcome',
             revision: this.revision,
@@ -408,10 +420,12 @@ export class Room {
           if (
             Number.isSafeInteger(m.base) &&
             (m.base < this.watermark ||
-              touched(tx).some((key) => {
-                const last = this.recent.get(key)
-                return last && last.id !== id && last.revision > m.base
-              }))
+              [...touched(tx), ...(tx.watch || []).flatMap((id) => [id, 'branch:' + id])].some(
+                (key) => {
+                  const last = this.recent.get(key)
+                  return last && last.id !== id && last.revision > m.base
+                },
+              ))
           ) {
             send(c, { type: 'reject', reason: 'conflict', seq: m.seq })
             return
@@ -455,7 +469,7 @@ export class Room {
       monitor(c, lost, () => !this.online)
       const ticket =
         this.returning && this.returning.room === this.room ? this.returning.ticket : undefined
-      send(c, { type: 'hello', key: this.key, name: this.me.name, canvas: 2, ticket })
+      send(c, { type: 'hello', key: this.key, name: this.me.name, canvas: 2, model, ticket })
     }
     const lost = () => {
       if (!active()) return
@@ -486,6 +500,7 @@ export class Room {
           this.me = m.me
           this.users = m.users || [this.me]
           this.workshop.hostCapable = m.canvas === 2
+          this.hostModel = supported(m)
           if (this.workshop.hostCapable) this.returning = { room: this.room, ticket: m.ticket }
           if (![1, 2].includes(m.board.version)) throw Error('Unbekannte Projektversion')
           this.revision = m.revision || 0

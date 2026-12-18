@@ -6,7 +6,7 @@
 
 **Empfehlung.** Zuerst Workshops im bestehenden Raum erleichtern. Anschließend die gemeinsame Struktur aufbauen, die Abschnitte, Mindmaps und Diagramme brauchen. Ein Moduswechsel soll niemandem die Zeichnung verschieben. Das Team entscheidet ausdrücklich, wann es ein neues Layout übernimmt.
 
-Dieser Branch enthält Vorschläge, drei bearbeitbare Projektbeispiele in je zwei Ausrichtungen und Tests. Der Anwendungscode, seine Abhängigkeiten und die Veröffentlichung bleiben unverändert. Die interaktive Vorschau ist eine lokale Entscheidungshilfe. Die neuen Werkzeuge sind noch keine Funktionen des Live-Editors.
+**[Stand der Umsetzung und Tests](UMSETZUNG.md)** · Die folgende Empfehlung beschreibt das ursprüngliche Konzept. Der Branch entwickelt den Editor auf dieser Grundlage weiter. Die interaktive Vorschau ist eine eigenständige Entscheidungshilfe. Der veröffentlichte Editor läuft weiterhin auf dem Stand von `main`.
 
 **Was jede Erweiterung erhalten muss.** Ein gemeinsames Projekt im Browser, Three.js mit 2D-Ausweichdarstellung, beide Importwege und der statische Build mit Node.js und Vite. Einladungen über Link und QR-Code, gleichzeitiges Bearbeiten mit eigenen Zeigern, WebRTC und Relay bleiben Teil desselben Raums. Für die ersten Workshop-Funktionen reicht das bestehende Dateiformat.
 

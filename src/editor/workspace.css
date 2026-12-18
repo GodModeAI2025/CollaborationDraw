@@ -580,3 +580,67 @@ body:has(#slideshow:not([hidden])) #sample {
     visibility: hidden;
   }
 }
+
+#panel #modes {
+  margin: 4px 12px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #f4f3f9;
+  gap: 3px;
+}
+#panel #modes button {
+  flex: 1;
+  padding-inline: 4px;
+  color: #5f5a74;
+}
+#panel #modes button[aria-pressed='true'] {
+  background: #fff;
+  color: #5128b4;
+  box-shadow: 0 1px 5px #3428641c;
+}
+#panel #outline {
+  gap: 2px;
+  border: 1px solid var(--edge);
+  border-radius: 11px;
+}
+#panel #outline button[aria-selected='true'] {
+  color: #522eb8;
+  background: var(--wash);
+}
+#panel #outline small {
+  font-size: 17px;
+  width: 18px;
+  text-align: center;
+}
+#panel #candidates label {
+  overflow-wrap: anywhere;
+  padding: 6px;
+}
+#panel #page-mindmap .line h3 {
+  margin: 0;
+}
+#panel #page-mindmap,
+#panel #page-diagram {
+  padding-top: 12px;
+}
+#dialog:has(.localPreview) {
+  width: min(870px, 96vw);
+}
+.localPreview {
+  display: block;
+  width: 100%;
+  max-height: 55dvh;
+  object-fit: contain;
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+}
+#tools button[data-tool='select'],
+#tools button[data-tool='pan'] {
+  order: -4;
+}
+body[data-mode='mindmap'] #tools :is([data-tool='rect'], [data-tool='line'], [data-tool='text']) {
+  order: -3;
+}
+body[data-mode='mindmap'] #tools .sep {
+  display: none;
+}

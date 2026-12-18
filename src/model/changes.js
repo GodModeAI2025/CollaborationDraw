@@ -20,6 +20,9 @@ export function normalize(tx) {
           ),
         )
       : undefined
+  const watch = tx.watch ?? []
+  if (!Array.isArray(watch) || watch.length > MAX_ITEMS || !watch.every(validId))
+    throw Error('Ungültige Änderungsvoraussetzungen')
   const put = recordsOf(tx.put ?? [])
   const drop = tx.drop ?? []
   if (!Array.isArray(drop) || drop.length > MAX_ITEMS || !drop.every(validId))
@@ -29,6 +32,7 @@ export function normalize(tx) {
     remove,
     ...(put.length ? { put } : {}),
     ...(drop.length ? { drop } : {}),
+    ...(watch.length ? { watch: [...new Set(watch)] } : {}),
     ...(typeof tx.title === 'string'
       ? { title: tx.title.trim().slice(0, 80) || 'Ohne Titel' }
       : {}),

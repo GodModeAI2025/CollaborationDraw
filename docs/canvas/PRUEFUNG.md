@@ -2,7 +2,7 @@
 
 18. Dezember 2026 · [Ausgangsstand c69b3d6](https://github.com/GodModeAI2025/CollaborationDraw/commit/c69b3d6c65bf217c14934bc0ac55e06cc6a304a8) · [Vorschlag](README.md) · [Technischer Entwurf](TECHNIK.md)
 
-Geprüft wurden die lokale Vorschau, die sechs Beispieldateien und die vorhandene Anwendung. Die Prüffälle für künftige Funktionen in der [Funktionsliste](UMFANG.md) sind Abnahmeziele. Der Branch ändert ausschließlich Dateien unter `docs/canvas/`.
+Geprüft wurden die lokale Vorschau, die sechs Beispieldateien und die vorhandene Anwendung. Die Prüffälle für künftige Funktionen in der [Funktionsliste](UMFANG.md) sind Abnahmeziele. Der damalige Konzeptstand änderte ausschließlich Dateien unter `docs/canvas/`. Für die anschließenden Änderungen am Editor gelten die [Prüfungen zur Umsetzung](UMSETZUNG.md).
 
 ## Was die Beispiele zeigen
 

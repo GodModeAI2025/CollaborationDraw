@@ -4,6 +4,7 @@ import { visualBounds, center, clamp } from '../model/board.js'
 import { WorkshopPanel } from './workshop.js'
 import { templatePanel } from './templates.js'
 import { Structure } from './structure.js'
+import { Mind } from './mind.js'
 import { Discussion } from './discussion.js'
 
 export function node(tag, text, className) {
@@ -87,6 +88,7 @@ function objects(ui) {
             const items = editor.board.items.filter(
               (o) => o.id === e.id || (ev.shiftKey && editor.selected.has(o.id)),
             )
+            ui.mind.reveal(items)
             editor.use('select')
             editor.select(items)
           })
@@ -175,6 +177,9 @@ export class Workspace {
     this.structure = new Structure(this)
     this.discussion = new Discussion(this)
     this.active = 'workshop'
+    this.mode = 'whiteboard'
+    this.modePage('whiteboard', 'Whiteboard')
+    this.mind = new Mind(this)
     $('workspace').onclick = () => ($('panel').hidden ? this.open() : this.close())
     $('closePanel').onclick = () => this.close()
     $('mapBox').onclick = (e) => {
@@ -250,6 +255,28 @@ export class Workspace {
     this.pages.set(id, { page, button })
     return page
   }
+  modePage(id, title, html) {
+    const button = action(title, () => {
+      this.mode = document.body.dataset.mode = id
+      $('modeName').textContent = title
+      if (id !== 'mindmap') this.mind.reset()
+      this.open(id === 'whiteboard' ? 'workshop' : id)
+    })
+    button.id = 'mode-' + id
+    button.setAttribute('aria-pressed', String(this.mode === id))
+    button.setAttribute('aria-controls', 'page-' + (id === 'whiteboard' ? 'workshop' : id))
+    $('modes').hidden = false
+    $('modes').append(button)
+    if (!html) return
+    const page = node('section')
+    page.id = 'page-' + id
+    page.hidden = true
+    page.setAttribute('aria-label', title)
+    page.innerHTML = html
+    $('pages').append(page)
+    this.pages.set(id, { page, button })
+    return page
+  }
   open(id = this.active) {
     this.active = id
     $('menu').hidden = true
@@ -259,6 +286,8 @@ export class Workspace {
       page.hidden = key !== id
       button.setAttribute('aria-pressed', String(!page.hidden))
     }
+    for (const button of $('modes').children)
+      button.setAttribute('aria-pressed', String(button.id === 'mode-' + this.mode))
     $('panel').scrollTop = 0
     this.pages.get(id).button.focus({ preventScroll: true })
     this.status()
@@ -283,6 +312,7 @@ export class Workspace {
     this.editor.refresh()
   }
   reset() {
+    this.mind.reset()
     this.structure.reset()
     this.discussion.reset()
   }

@@ -4,7 +4,7 @@
 
 ## Was erhalten bleibt
 
-Alle Erweiterungen setzen am [geprüften Ausgangsstand](https://github.com/GodModeAI2025/CollaborationDraw/commit/c69b3d6c65bf217c14934bc0ac55e06cc6a304a8) an. Dieser Branch fügt Dokumentation, eine lokale Entscheidungshilfe, Beispiele und zugehörige Prüfungen hinzu. Die im Folgenden beschriebenen Änderungen an der App sind Vorschläge.
+Alle Erweiterungen setzen am [geprüften Ausgangsstand](https://github.com/GodModeAI2025/CollaborationDraw/commit/c69b3d6c65bf217c14934bc0ac55e06cc6a304a8) an. Hier steht der ursprüngliche technische Entwurf. Die [Umsetzung](UMSETZUNG.md) beschreibt den inzwischen erreichten Stand des Branches.
 
 | Bestehender Baustein | Ergänzung | Bedingung für die Übernahme |
 |---|---|---|

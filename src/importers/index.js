@@ -1,3 +1,5 @@
+import { mindFile } from './mind.js'
+import { unpack } from './archive.js'
 import { drawio } from './drawio.js'
 import { excalidraw } from './excalidraw.js'
 import { embeddedPng, embeddedSvg, raster } from './images.js'
@@ -7,6 +9,9 @@ export function parseFile(source, name) {
   const text = source.trim(),
     warnings = new Set()
   const records = []
+  const ext = name.split('.').at(-1).toLowerCase()
+  if (['txt', 'md', 'rtf', 'xmind', 'mmap', 'mm'].includes(ext))
+    return result(mindFile(['txt', 'md'].includes(ext) ? source : text, ext, warnings))
   if (text.startsWith('{')) {
     const data = JSON.parse(text)
     if (data.type === 'CollaborationDraw') {
@@ -46,6 +51,17 @@ export async function readDrawing(file) {
       board: project(name.replace(/\.[^.]+$/, ''), [await raster(file)]),
       warnings: new Set(['Als Rasterbild eingefügt']),
     }
+  }
+  if (/\.(xmind|mmap)$/i.test(name)) {
+    const mmap = /\.mmap$/i.test(name)
+    const files = unpack(
+      new Uint8Array(await file.arrayBuffer()),
+      mmap ? /^Document\.xml$/ : /^content\.(json|xml)$/,
+    )
+    return parseFile(
+      files.get(mmap ? 'Document.xml' : 'content.json') ?? files.get('content.xml'),
+      name,
+    )
   }
   const text = await file.text()
   return parseFile(/\.svg$/i.test(name) ? embeddedSvg(text) : text, name)

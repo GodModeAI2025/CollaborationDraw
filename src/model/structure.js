@@ -1,3 +1,4 @@
+import { checkTree } from './tree.js'
 export const validId = (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id)
 const id = (value) => {
   if (!validId(value)) throw Error('Ungültiger Objektverweis')
@@ -5,9 +6,16 @@ const id = (value) => {
 }
 const short = (value, limit) => (typeof value === 'string' ? value.trim().slice(0, limit) : '')
 const coord = (value) => (Number.isFinite(value) ? Math.min(1e6, Math.max(-1e6, value)) : 0)
-export const extended = (e) => !!(e.group || e.lock || e.layer)
+export const extended = (e) => !!(e.group || e.lock || e.layer || e.topic)
 export function attributes(input, result) {
   for (const prop of ['group', 'layer']) if (input[prop] != null) result[prop] = id(input[prop])
+  if (input.topic != null) {
+    const { parent, link, order } = input.topic
+    if (!Number.isSafeInteger(order) || order < 0 || order > 1e8)
+      throw Error('Ungültige Themenfolge')
+    result.topic =
+      parent != null || link != null ? { parent: id(parent), link: id(link), order } : { order }
+  }
   if (input.lock != null) {
     if (!['position', 'all'].includes(input.lock)) throw Error('Unbekannte Sperre')
     result.lock = input.lock
@@ -44,6 +52,7 @@ export function recordsOf(values) {
   return rows
 }
 export function validateStructure(items, records) {
+  if (items.some((e) => e.topic)) checkTree(items)
   const byId = new Map(records.map((r) => [r.id, r]))
   for (const row of records) {
     if (row.kind === 'reply' && byId.get(row.parent)?.kind !== 'thread')

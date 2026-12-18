@@ -147,7 +147,9 @@ function legacy() {
   )
   $('saveLegacy').onclick = () => {
     const { title, items, sketch, records } = editor.board
-    const flat = visible(stack(items, records)).map(({ group, layer, lock, ...item }) => item)
+    const flat = visible(stack(items, records)).map(
+      ({ group, layer, lock, topic, ...item }) => item,
+    )
     download(
       new Blob([JSON.stringify(project(title, flat, sketch))], { type: 'application/json' }),
       'v1.cdraw',
@@ -713,7 +715,18 @@ enableClipboard(editor, ingest, (link) => {
   if (locked()) warn('Du bist schon in einer Sitzung. Öffne den Link in einem neuen Tab.')
   else pasteDialog(link)
 })
-workspace = new Workspace({ editor, room, warn, ingest, download, session, locked, saveProject })
+workspace = new Workspace({
+  editor,
+  room,
+  warn,
+  ingest,
+  download,
+  session,
+  locked,
+  saveProject,
+  modal,
+  closeModal: close,
+})
 editor.home()
 status()
 if (join) session()

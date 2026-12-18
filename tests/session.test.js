@@ -365,3 +365,57 @@ test('a concurrent guest edit to the same item cannot silently revert a newer ch
     r.stop()
   }
 })
+
+test('tree-aware peers cannot flatten topics when a previous branch build is present', () => {
+  const r = host()
+  try {
+    const c = participant(r)
+    const board = project('Demo', [{ id: 'a', type: 'text', topic: { order: 0 } }])
+    assert.equal(r.compatible(board), false)
+    c.close()
+    assert.equal(r.compatible(board), true)
+    r.events.set(board)
+    assert.deepEqual(participant(r).sent[0], { type: 'denied', reason: 'version' })
+    const fresh = new Channel()
+    r.accept(fresh)
+    fresh.receive({ type: 'hello', key: base.key, name: 'Gast', canvas: 2, model: 3 })
+    assert.equal(fresh.sent[0].board.items[0].topic.order, 0)
+  } finally {
+    r.stop()
+  }
+})
+test('the host rejects a delayed guest layout whose fixed root gained a branch', () => {
+  const r = host()
+  try {
+    const c = new Channel()
+    r.accept(c)
+    c.receive({ type: 'hello', key: base.key, name: 'Gast', canvas: 2, model: 3 })
+    const baseRevision = c.sent[0].revision
+    const root = { type: 'rect', id: 'a', topic: { order: 0 } }
+    const moved = { type: 'rect', id: 'b', topic: { parent: 'a', link: 'ab', order: 0 } }
+    const ab = {
+      id: 'ab',
+      type: 'line',
+      points: [
+        [0, 0],
+        [2, 2],
+      ],
+      from: 'a',
+      to: 'b',
+    }
+    const other = { ...moved, id: 'c', topic: { parent: 'a', link: 'ac', order: 1 } }
+    const ac = { ...ab, id: 'ac', to: 'c' }
+    r.events.set(project('Map', [root, moved, ab, other, ac]))
+    r.edit({ set: [other, ac], remove: [] })
+    c.receive({
+      type: 'edit',
+      base: baseRevision,
+      seq: 7,
+      tx: { set: [{ ...moved, x: 904 }], remove: [], watch: ['a', 'b'] },
+    })
+    assert.equal(c.sent.at(-1).reason, 'conflict')
+    assert.equal(r.events.get().items[1].x, 0)
+  } finally {
+    r.stop()
+  }
+})

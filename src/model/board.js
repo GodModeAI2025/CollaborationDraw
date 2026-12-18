@@ -245,6 +245,11 @@ export function copyGraph(items, records = [], dx = 0, dy = 0) {
       to: ids.get(e.to),
       group: groups.get(e.group),
       layer: ids.get(e.layer),
+      topic:
+        e.topic &&
+        (ids.has(e.topic.link) && ids.has(e.topic.parent)
+          ? { parent: ids.get(e.topic.parent), link: ids.get(e.topic.link), order: e.topic.order }
+          : { order: e.topic.order }),
     }),
   )
   return { items: next, records: remapRecords(records, ids, dx, dy) }

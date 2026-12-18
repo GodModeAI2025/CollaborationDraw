@@ -1,5 +1,6 @@
 // Optional external test with neutral boards only. Observes the wire before
 // framing, so a private draft sent over either transport would fail the test.
+import { teamMind } from './team-mind.js'
 import assert from 'node:assert/strict'
 import { launch, page, count, project, same, errors, engine, saved, drag } from './support.js'
 const browser = await launch()
@@ -158,6 +159,7 @@ try {
   assert.equal(await late.locator('#messages').innerText(), '')
   await late.close()
   console.log('Concurrent replies, guest undo, chat, pinned decisions and late join of version two')
+  await teamMind({ host, direct, mobile, click, fill, close, check })
   for (const p of [direct, mobile]) assert.equal(await saved(p), null)
   await click(host, 'share')
   await click(host, 'stop')

@@ -1,3 +1,4 @@
+import { suggest } from '../model/tree.js'
 import { $ } from './icons.js'
 import { visible, element } from '../model/board.js'
 import { node, action, overview } from './workspace.js'
@@ -40,7 +41,15 @@ export function templatePanel(ui) {
           async () => {
             b.disabled = true
             try {
-              await ui.ingest([new File([raw], filename, { type: 'application/json' })])
+              let source = raw
+              if (name === 'Mindmap') {
+                const data = JSON.parse(raw)
+                const nodes = new Map(suggest(data.items, 'root').map((e) => [e.id, e]))
+                data.items = data.items.map((e) => nodes.get(e.id) || e)
+                data.version = 2
+                source = JSON.stringify(data)
+              }
+              await ui.ingest([new File([source], filename, { type: 'application/json' })])
             } finally {
               b.disabled = false
             }

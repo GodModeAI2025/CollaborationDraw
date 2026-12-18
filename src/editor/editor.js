@@ -20,6 +20,7 @@ import {
   clamp,
 } from '../model/board.js'
 import { apply, normalize, inverse, conditional } from '../model/changes.js'
+import { detachBroken } from '../model/tree.js'
 import { related, stack } from '../model/structure.js'
 import { modeFor, stylable, restyle, textBox } from '../model/style.js'
 import { Stage } from '../render/scene.js'
@@ -144,11 +145,12 @@ export class Editor {
     if (!this.events.allowed()) return false
     try {
       const tx = normalize({
-        set,
+        set: this.board.version === 2 ? detachBroken(this.board.items, set, remove) : set,
         remove,
         title,
         sketch: meta.sketch,
         slots: meta.slots,
+        watch: meta.watch,
         put: meta.put,
         drop: meta.drop,
       })
