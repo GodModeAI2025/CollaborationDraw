@@ -1,7 +1,7 @@
 import rough from 'roughjs/bundled/rough.esm.js'
 import { illustration } from './art.js'
 import { samples, labelBox } from '../model/path.js'
-import { bounds, clamp } from '../model/board.js'
+import { visualBounds, clamp } from '../model/board.js'
 
 function text(ctx, e, x, y, w, h) {
   if (!e.text || w <= 0 || h <= 0) return
@@ -123,16 +123,14 @@ export function paint(ctx, e, image) {
       ctx.shadowBlur = 14
       ctx.shadowOffsetY = 6
       if (e.rough) {
-        rough
-          .canvas(ctx.canvas)
-          .rectangle(0, 0, w, h, {
-            seed: 94,
-            roughness: 1.3,
-            fillStyle: 'solid',
-            fill: e.fill,
-            stroke: '#36304a60',
-            strokeWidth: 1.2,
-          })
+        rough.canvas(ctx.canvas).rectangle(0, 0, w, h, {
+          seed: 94,
+          roughness: 1.3,
+          fillStyle: 'solid',
+          fill: e.fill,
+          stroke: '#36304a60',
+          strokeWidth: 1.2,
+        })
       } else {
         ctx.beginPath()
         ctx.roundRect(0, 0, w, h, 2)
@@ -179,7 +177,7 @@ export function paint(ctx, e, image) {
   ctx.restore()
 }
 export function exportImage(items, images) {
-  const b = bounds(items),
+  const b = visualBounds(items),
     c = document.createElement('canvas'),
     scale = Math.min(2, 6000 / (b.w + 100), 6000 / (b.h + 100))
   c.width = (b.w + 100) * scale

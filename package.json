@@ -12,8 +12,10 @@
     "build": "node scripts/licenses.js && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test tests/*.test.js",
-    "test:browser": "node tests/browser.js && node tests/controls.js",
+    "test:browser": "node tests/browser.js && node tests/controls.js && node tests/gestures.js && node tests/imports.js && node tests/layout.js && node tests/consistency.js",
     "test:live": "node tests/live.js",
+    "test:preview": "node scripts/test-preview.js",
+    "test:reference": "node tests/reference.js",
     "test:join": "node tests/join.js"
   },
   "dependencies": {
@@ -28,6 +30,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "jsqr": "1.4.0",
     "playwright": "1.65.1",
     "prettier": "3.10.3",
     "vite": "8.4.4",

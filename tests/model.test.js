@@ -81,6 +81,40 @@ test('sample project is stable when reopened', () => {
     assert.deepEqual(project(b.title, JSON.parse(JSON.stringify(b.items))), b)
   }
 })
+test('Excalidraw sticky notes retain their paper color, bound text and arrow', () => {
+  const warnings = new Set()
+  const [note, edge] = excalidraw(
+    {
+      elements: [
+        {
+          id: 'todo',
+          type: 'stickynote',
+          angle: -0.05,
+          backgroundColor: '#ffec99',
+          width: 134,
+          height: 134,
+        },
+        { id: 't', type: 'text', containerId: 'todo', fontFamily: 5, text: 'Prüfen' },
+        {
+          id: 'a',
+          type: 'arrow',
+          points: [
+            [10, 10],
+            [210, 25],
+          ],
+          startBinding: { elementId: 'todo' },
+        },
+      ],
+    },
+    warnings,
+  )
+  assert.equal(warnings.size, 0)
+  assert.deepEqual(
+    [note.type, note.text, note.fill, note.hand, note.angle],
+    ['note', 'Prüfen', '#ffec99', true, -0.05],
+  )
+  assert.equal(edge.from, note.id)
+})
 test('unknown content, duplicate IDs and external images are refused', () => {
   assert.throws(() => element({ type: 'image', src: 'https://example.com/image.jpg' }))
   assert.throws(() => project('x', [node, node]))

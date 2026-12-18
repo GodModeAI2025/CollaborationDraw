@@ -122,6 +122,21 @@ try {
     await click(host, 'stop')
     const direct = await start(host, false)
     assert.equal(direct.split('#join=').at(-1).length, 65)
+    if (hostBrowser.browserType().name() === 'chromium') {
+      const peer = await page(hostBrowser, { address: direct })
+      await click(peer, 'connect')
+      await count(peer, data.items.length + 1, 25000)
+      await peer.locator('#share[data-route=direct]').waitFor()
+      await peer.locator('#dialog').waitFor({ state: 'hidden' })
+      await same(peer, await project(host))
+      await peer.close()
+      await host.waitForFunction(
+        () => document.querySelector('#people').children.length === 1,
+        null,
+        { timeout: 23000 },
+      )
+      console.log('Direct-only WebRTC loaded the large project and released its seat')
+    }
     const unavailable = await page(guestBrowser, { address: direct, init: withoutRTC })
     await click(unavailable, 'connect')
     await unavailable.locator('#note[role=alert]').waitFor()

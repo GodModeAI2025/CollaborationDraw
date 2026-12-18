@@ -10,7 +10,7 @@ import {
   LinearFilter,
 } from 'three'
 import { paint, exportImage } from './paint.js'
-import { bounds, clamp } from '../model/board.js'
+import { bounds, visualBounds, clamp } from '../model/board.js'
 
 // The camera and pointer share the same world units. Textures are cached per
 // visible shape, so panning or moving a node doesn't re-rasterize its label.
@@ -72,8 +72,8 @@ export class Stage {
     this.refresh()
   }
   fit(items) {
-    const b = bounds(items),
-      mobile = this.w < 720
+    const b = visualBounds(items),
+      mobile = this.w <= 720 || this.h < 540
     this.y = b.y + b.h / 2
     this.zoom = items.length
       ? clamp(
@@ -140,7 +140,7 @@ export class Stage {
     for (const src of this.images.keys()) if (!sources.has(src)) this.images.delete(src)
     for (const e of items) {
       const b = bounds([e]),
-        pad = e.points && e.text ? 160 : 26
+        pad = e.points && e.text ? Math.ceil(Math.hypot(150, e.size * 0.72)) + 6 : 26
       if (
         (b.x + b.w + pad - x) * z < -w / 2 ||
         (b.x - pad - x) * z > w / 2 ||

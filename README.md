@@ -1,6 +1,6 @@
 # CollaborationDraw
 
-**[Zeichenfläche öffnen](https://godmodeai2025.github.io/CollaborationDraw/)** · [Beispiele](public/examples/) · [Mobilansicht](docs/mobile.png) · [Technik](docs/ARCHITEKTUR.md)
+**[Zeichenfläche öffnen](https://godmodeai2025.github.io/CollaborationDraw/)** · [Funktionsvergleich](docs/VERGLEICH.md) · [Prüfprotokoll](docs/TESTS.md) · [Beispiele](public/examples/) · [Mobilansicht](docs/mobile.png) · [Technik](docs/ARCHITEKTUR.md)
 
 Importiere eine Prozesszeichnung aus draw.io und eine Skizze aus Excalidraw auf dasselbe Board. Verbinde die Formen mit Pfeilen, ergänze Notizen und lade andere per Link oder QR-Code ein. Alle sehen die Änderungen und die farbigen Mauszeiger der anderen. Die App läuft ohne Anmeldung direkt im Browser.
 
@@ -19,10 +19,14 @@ Importiere eine Prozesszeichnung aus draw.io und eine Skizze aus Excalidraw auf 
 | Eingabe | Bearbeitbare Inhalte |
 | --- | --- |
 | draw.io / diagrams.net | `.drawio`, XML, mxGraphModel, komprimierte und offene Seiten, Grundformen, Beschriftungen, Farben, Verbindungen und Wegpunkte |
-| Excalidraw | `.excalidraw` und Szenen-JSON, Formen, gebundene Texte, Freihandlinien, Pfeile, Verknüpfungen und eingebettete Rasterbilder |
+| Excalidraw | `.excalidraw` und Szenen-JSON, Formen, Haftnotizen, gebundene Texte, Freihandlinien, Pfeile, Verbindungen und eingebettete Rasterbilder |
+| PNG und SVG mit eingebetteter Zeichnung | Unterstützte draw.io- oder Excalidraw-Metadaten ergeben bearbeitbare Formen. Eine reine SVG-Grafik wird abgewiesen. |
+| PNG, JPEG, WebP und GIF als Bild | Ein skalierbares Rasterbild, bei Animationen ein Standbild. Die längere Seite wird auf höchstens 3.072 Pixel begrenzt. |
 | CollaborationDraw | `.cdraw` enthält die gemeinsamen Objekte, ihre Darstellung und Verbindungen. Öffnen ersetzt den Entwurf. Importieren fügt die Inhalte hinzu. |
 
-Die Konvertierung ist eine Annäherung. Mehrere Seiten liegen nebeneinander, Gruppen und Ebenen werden aufgelöst. Spezielle Schablonen, komplexe Kantenverläufe, HTML-Formatierung, Schriftarten und Schraffuren können abweichen. Externe Bilder und SVG werden nicht geladen. Unbekannte Objekte können entfallen. Behalte die Quelldateien. Als Ausgabe stehen das gemeinsame Projekt und PNG zur Verfügung. Pro Projekt gelten 3.000 Objekte und 8 MB als Obergrenzen.
+Die Konvertierung ist eine Annäherung. Mehrere Seiten liegen nebeneinander, Gruppen und Ebenen werden aufgelöst. Spezielle Schablonen, komplexe Kantenverläufe, HTML-Formatierung, Schriftarten und Schraffuren können abweichen. Externe Bilder und eingebettete SVG-Grafiken werden durch Platzhalter ersetzt. Unbekannte Objekte können entfallen. Behalte die Quelldateien. Als Ausgabe stehen das gemeinsame Projekt und ein PNG ohne Projektdaten zur Verfügung. Pro Projekt gelten 3.000 Objekte und 8 MB als Obergrenzen.
+
+**Vor dem Teilen prüfen** · Inhalte ausgeblendeter draw.io-Ebenen sowie Kinder eingeklappter Gruppen werden beim Import ausgelassen. Bei früher importierten Boards lässt sich ihre ursprüngliche Sichtbarkeit nicht rekonstruieren. Sichere bei Bedarf eine Kopie und importiere die Quelle in ein neues Board.
 
 ## Gemeinsam arbeiten
 
@@ -46,6 +50,8 @@ Die Konvertierung ist eine Annäherung. Mehrere Seiten liegen nebeneinander, Gru
 |---|---|
 | Auswählen, verschieben, Größe ändern | V, Ziehen, Eckpunkte |
 | Mehrfachauswahl | Rahmen aufziehen oder Umschalttaste + Klick |
+| Auswahl versetzen | Pfeiltasten für 1 Einheit, mit Umschalttaste für 10 |
+| Pfeil oder Linie anpassen | Auswählen und Endpunkt ziehen. Einen geraden Pfeil zwischen zwei Formen in der Mitte ziehen, um ihn zu knicken. |
 | Ansicht bewegen | H, Leertaste + Ziehen oder zwei Finger |
 | Zoomen | Mausrad, Pinch oder + / − |
 | Rechteck, Raute, Ellipse | R, D, O |
@@ -53,7 +59,9 @@ Die Konvertierung ist eine Annäherung. Mehrere Seiten liegen nebeneinander, Gru
 | Text, Notiz, Radierer | T, N, E |
 | Beschriften / Zeilenumbruch | Eingabe / Umschalt + Eingabe |
 | Speichern, Öffnen, Duplizieren | Strg bzw. ⌘ + S, O, D |
+| Kopieren, Ausschneiden, Einfügen | Strg bzw. ⌘ + C, X, V. Auch Text, Szenen-JSON und draw.io-XML lassen sich einfügen. |
 | Rückgängig, Wiederholen | Strg bzw. ⌘ + Z, Umschalt + Z |
+| Abbrechen, Auswahl aufheben | Esc |
 
 ## Lokal entwickeln
 
@@ -70,6 +78,12 @@ Der Produktionsbuild entsteht mit `npm run build` in `dist/`. Ein statischer Web
 npm test
 npm run build
 npx playwright install chromium
+npm run test:preview
+```
+
+`test:preview` startet eine lokale Vorschau auf einem freien Port, prüft die Oberfläche und beendet den Server. Für die zusätzlichen Online-Tests starte zunächst die Vorschau.
+
+```sh
 npm run preview
 ```
 

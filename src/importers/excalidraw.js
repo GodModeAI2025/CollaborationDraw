@@ -10,6 +10,7 @@ const types = new Map(
     freedraw: 'pen',
     draw: 'pen',
     text: 'text',
+    stickynote: 'note',
     frame: 'rect',
     image: 'image',
   }),
@@ -17,11 +18,18 @@ const types = new Map(
 export function excalidraw(data, warnings) {
   if (!Array.isArray(data.elements)) throw Error('Keine Excalidraw-Elemente gefunden')
   const all = data.elements.filter((e) => e && !e.isDeleted)
-  const ids = new Map(all.map((e) => [e.id, uid()]))
+  const ids = new Map()
+  for (const e of all) {
+    if (!e.id) continue
+    if (ids.has(e.id)) throw Error('Doppelte Objektkennung in der Excalidraw-Datei')
+    ids.set(e.id, uid())
+  }
   const labels = new Map(),
     containers = new Set(
       all
-        .filter((e) => ['rectangle', 'diamond', 'ellipse', 'arrow', 'line'].includes(e.type))
+        .filter((e) =>
+          ['rectangle', 'diamond', 'ellipse', 'arrow', 'line', 'stickynote'].includes(e.type),
+        )
         .map((e) => e.id),
     )
   for (const e of all)
@@ -44,7 +52,7 @@ export function excalidraw(data, warnings) {
       w: e.width,
       h: e.height,
       text: text.originalText || text.text || e.name || '',
-      fill: color(e.backgroundColor),
+      fill: color(e.backgroundColor, type === 'note' ? '#ffed9f' : 'transparent'),
       stroke: e.strokeColor,
       ink: color(text.strokeColor, inks[0]),
       width: e.strokeWidth,
@@ -70,13 +78,23 @@ export function excalidraw(data, warnings) {
       let points = (e.points || []).map(([x, y]) => [x + o.x, y + o.y])
       if (!points.length) points = [[o.x, o.y]]
       if (points.length === 1) points.push([o.x + 0.1, o.y + 0.1])
-      o.from = ids.get(e.startBinding?.elementId)
-      o.to = ids.get(e.endBinding?.elementId)
+      if (type !== 'pen') {
+        o.from = ids.get(e.startBinding?.elementId)
+        o.to = ids.get(e.endBinding?.elementId)
+      }
       o.start = !!e.startArrowhead
       o.curve = !!e.roundness && !e.elbowed
       if (type === 'arrow' && e.endArrowhead === null) o.type = 'line'
       items.push(element(line(points, o)))
     } else items.push(element(o))
   }
+  const bindable = new Set(items.filter((e) => !e.points).map((e) => e.id))
+  for (const e of items)
+    for (const edge of ['from', 'to']) {
+      if (e[edge] && !bindable.has(e[edge])) {
+        delete e[edge]
+        warnings.add('Einzelne Verbindung gelöst')
+      }
+    }
   return items
 }

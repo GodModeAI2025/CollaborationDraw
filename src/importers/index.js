@@ -1,5 +1,6 @@
 import { drawio } from './drawio.js'
 import { excalidraw } from './excalidraw.js'
+import { embeddedPng, embeddedSvg, raster } from './images.js'
 import { project, MAX_BYTES, bounds, copy, visible } from '../model/board.js'
 
 export function parseFile(source, name) {
@@ -23,22 +24,46 @@ export function parseFile(source, name) {
     return { board: project(name.replace(/\.[^.]+$/, ''), items), warnings }
   }
 }
+export async function readDrawing(file) {
+  if (file.size > MAX_BYTES) throw Error('Datei ist größer als 8 MB')
+  const name = file.name.replace(/\.(drawio|excalidraw)\.(png|svg)$/i, '.$2')
+  if (/\.(png|jpe?g|gif|webp)$/i.test(name)) {
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    if (/\.png$/i.test(name)) {
+      const source = embeddedPng(bytes)
+      if (source) return parseFile(source, name)
+    } else {
+      const header = String.fromCharCode(...bytes.subarray(0, 12))
+      if (!/^\xff\xd8\xff|^GIF8[79]a|^RIFF....WEBP/s.test(header))
+        throw Error('Ungültiges Bildformat')
+    }
+    return {
+      board: project(name.replace(/\.[^.]+$/, ''), [await raster(file)]),
+      warnings: new Set(['Als Rasterbild eingefügt']),
+    }
+  }
+  const text = await file.text()
+  return parseFile(/\.svg$/i.test(name) ? embeddedSvg(text) : text, name)
+}
 export async function mergeFiles(files, current) {
   let added = [],
     warnings = new Set(),
-    title = current.title
+    title = current.title,
+    sketch = current.sketch
   for (const file of files) {
-    if (file.size > MAX_BYTES) throw Error('Datei ist größer als 8 MB')
-    const data = parseFile(await file.text(), file.name)
+    const data = await readDrawing(file)
     for (const w of data.warnings) warnings.add(w)
     const items = data.board.items,
       existing = [...current.items, ...added]
     const a = bounds(visible(existing)),
       b = bounds(visible(items))
-    if (!existing.length) title = data.board.title
+    if (!existing.length) {
+      title = data.board.title
+      if (data.native) sketch = data.board.sketch
+    }
     const next = existing.length ? copy(items, a.x + a.w + 100 - b.x, a.y - b.y) : copy(items, 0, 0)
     added.push(...next)
-    project(title, [...existing, ...next])
+    project(title, [...existing, ...next], sketch)
   }
-  return { added, title, warnings: [...warnings] }
+  return { added, title, sketch, warnings: [...warnings] }
 }

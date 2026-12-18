@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import jsQR from 'jsqr'
 import { launch, page, errors, url, engine, project, same } from './support.js'
 const browser = await launch()
 const open = (address, mobile = false) =>
@@ -18,7 +19,41 @@ try {
   await host.getByText('Sitzung starten').click()
   const link = await host.locator('#link').inputValue()
   await host.waitForFunction(() => document.querySelector('#qr')?.width === 400)
-  console.log(engine, 'Host ready, QR rendered')
+  const code = await host.locator('#qr').evaluate((node) => {
+    const c = document.createElement('canvas')
+    const size = (c.width = c.height = Math.round(node.getBoundingClientRect().width))
+    const ctx = c.getContext('2d')
+    ctx.drawImage(node, 0, 0, size, size)
+    return { size, pixels: Array.from(ctx.getImageData(0, 0, size, size).data) }
+  })
+  const scan = jsQR(new Uint8ClampedArray(code.pixels), code.size, code.size)
+  assert.ok(scan?.data === link, 'Decoded QR must match the complete invitation')
+  await host.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: async (text) => {
+          window.testCopied = text
+        },
+      },
+      configurable: true,
+    })
+  })
+  await host.locator('#copy').click()
+  await host.getByText('Kopiert', { exact: true }).waitFor()
+  assert.ok(await host.evaluate(() => window.testCopied === document.querySelector('#link').value))
+  await host.evaluate(() => {
+    navigator.clipboard.writeText = async () => {
+      throw new Error('Denied')
+    }
+  })
+  await host.locator('#copy').click()
+  await host.getByText('Markiert', { exact: true }).waitFor()
+  assert.ok(
+    await host
+      .locator('#link')
+      .evaluate((n) => n.selectionStart === 0 && n.selectionEnd === n.value.length),
+  )
+  console.log(engine, 'Host ready, QR decoded, clipboard action and fallback checked')
   await host.locator('#close').click()
   guest = await open(link, true)
   guest.setDefaultTimeout(28000)
@@ -26,6 +61,17 @@ try {
   await guest.getByText('Beitreten', { exact: true }).last().click()
   await count(guest, 5)
   await guest.locator('#dialog').waitFor({ state: 'hidden' })
+  console.log('First guest route', await guest.locator('#share').getAttribute('data-route'))
+  for (const client of [host, guest]) {
+    await client.locator('#project').click()
+    assert.ok(await client.locator('#menu').getByText('Neues Board', { exact: true }).isDisabled())
+    assert.ok(
+      await client.locator('#menu').getByText('Projekt öffnen', { exact: true }).isDisabled(),
+    )
+    await client.keyboard.press('Escape')
+    await client.keyboard.press('Control+o')
+    await client.locator('#toast').filter({ hasText: 'gesperrt' }).waitFor()
+  }
   await host.waitForSelector('#people .avatar:nth-child(2)')
   await same(guest, await project(host))
   console.log('Mixed board arrived in isolated mobile context')

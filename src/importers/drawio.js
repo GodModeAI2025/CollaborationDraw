@@ -79,9 +79,28 @@ function page(root, warnings) {
       w: attr(g, 'width', 100),
       h: attr(g, 'height', 60),
     }
+    if (ids.has(id)) throw Error('Doppelte Zellkennung im draw.io-Diagramm')
     ids.set(id, uid())
     data.set(id, d)
   }
+  // Flattening must never turn invisible layers or folded groups into content.
+  const hidden = new Set()
+  for (const d of data.values()) {
+    let node = d,
+      depth = 0
+    while (node) {
+      if (++depth > 65) throw Error('Ungültige Gruppe')
+      if (
+        node.n.getAttribute('visible') === '0' ||
+        (node !== d && node.n.getAttribute('collapsed') === '1')
+      ) {
+        hidden.add(d.id)
+        break
+      }
+      node = data.get(node.parent)
+    }
+  }
+  if (hidden.size) warnings.add('Ausgeblendete Inhalte übersprungen')
   function offset(d) {
     let x = 0,
       y = 0,
@@ -98,14 +117,7 @@ function page(root, warnings) {
   const nodes = new Map()
   for (const d of data.values()) {
     const { n, g, s, id, text, w, h } = d
-    if (
-      !g ||
-      n.getAttribute('vertex') !== '1' ||
-      s.group ||
-      s.edgeLabel ||
-      n.getAttribute('visible') === '0'
-    )
-      continue
+    if (!g || n.getAttribute('vertex') !== '1' || s.group || s.edgeLabel || hidden.has(id)) continue
     const off = offset(d),
       par = data.get(d.parent)
     const rel = g.getAttribute('relative') === '1'
@@ -160,7 +172,13 @@ function page(root, warnings) {
   const edges = []
   for (const d of data.values()) {
     const { n, g, s, id, text } = d
-    if (n.getAttribute('edge') !== '1' || n.getAttribute('visible') === '0') continue
+    if (
+      n.getAttribute('edge') !== '1' ||
+      hidden.has(id) ||
+      hidden.has(n.getAttribute('source')) ||
+      hidden.has(n.getAttribute('target'))
+    )
+      continue
     const a = nodes.get(n.getAttribute('source')),
       b = nodes.get(n.getAttribute('target')),
       off = offset(d)
@@ -189,7 +207,9 @@ function page(root, warnings) {
       const mx = (p[0] + q[0]) / 2
       bends.push([mx, p[1]], [mx, q[1]])
     }
-    const edgeLabel = [...data.values()].find((c) => c.parent === id && c.s.edgeLabel)
+    const edgeLabel = [...data.values()].find(
+      (c) => c.parent === id && c.s.edgeLabel && !hidden.has(c.id),
+    )
     edges.push(
       element(
         line([p, ...bends, q], {
@@ -205,6 +225,10 @@ function page(root, warnings) {
           ink: color(s.fontColor, inks[0]),
           dash: s.dashed === '1',
           curve: s.curved === '1',
+          rough: s.sketch === '1',
+          hand: s.sketch === '1',
+          opacity: number(s.opacity, 100) / 100,
+          bold: !!(number(s.fontStyle) & 1),
         }),
       ),
     )

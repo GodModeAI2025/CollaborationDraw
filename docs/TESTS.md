@@ -1,0 +1,66 @@
+# Funktionsprüfung von CollaborationDraw
+
+Stand 18. Dezember 2026 · [App](https://godmodeai2025.github.io/CollaborationDraw/) · [Funktionen und Lücken](VERGLEICH.md) · [Testquellcode](../tests/)
+
+## Ergebnis und Reichweite
+
+Der lokale Produktionsbuild wurde mit Playwright in getrennten Profilen geprüft. Die sechs Prüfprogramme für die Oberfläche bestanden in Chromium, Google Chrome, Microsoft Edge, Firefox und WebKit. Drei dieser Browser verwenden dieselbe Chromium-Technik. Die Tests für die Oberfläche verwenden lokale Testdaten. Die zwei separaten Sitzungstests verwenden vorübergehende Räume mit Beispieldaten.
+
+| Bereich | Geprüftes Verhalten | Ergebnis |
+|---|---|---|
+| Objektmodell | Geometrie, Bindungen, Zeichenreihenfolge, bedingtes Rückgängigmachen, Dateigrenzen, Stil, Einladungsformat, Aufnahme in den Raum und Nachrichtentransport | 24 Node-Tests bestanden |
+| Zeichenwerkzeuge | Auswahl, Hand, Rechteck, Raute, Ellipse, Pfeil, Linie, Freihand, Text, Notiz, Radierer. Prüfung per Tastatur, Maus und für ausgewählte Abläufe per Touch | Bestanden |
+| Auswahl | Rahmen, Umschaltklick, alles auswählen, verschieben, Größe ändern, duplizieren, löschen und wiederherstellen | Bestanden |
+| Verbindungen | An beiden Formen verankern, Endpunkt lösen und an eine andere Form heften, Beschriftung, Folgen beim Verschieben, Löschen mit Knoten und Wiederherstellen | Bestanden |
+| Stil | Board, Auswahl und Werkzeugvorgabe, gemischte Darstellung, Farben, Füllung, Linienstärke, Strichelung und Textgröße | Bestanden. PNG ändert sich beim Umschalten. Nach Rückkehr zu Präzise ist die Testgrafik bytegleich. |
+| Bearbeitungsverlauf | Rücknahme und Wiederholung per Taste oder Schaltfläche, Esc während einer Radierbewegung, mehrere Objekte mit einem Radierstrich, Schutz späterer Änderungen anderer | Bestanden |
+| Texteingabe | Doppelklick, Doppeltipp, Eingabetaste, Zeilenumbruch, Abbruch, leeres Textobjekt und Sonderzeichen im Dateinamen | Bestanden |
+| Zwischenablage | Auswahl kopieren, ausschneiden, einfügen, Text und beide Diagrammformate einsetzen, Einladungslink erkennen | Bestanden mit simulierten Zwischenablageereignissen. Die Systemzwischenablage blieb unberührt. |
+| Dateien | Beispiel, neues Board, Abbruch, Sicherungskopie, umbenennen, öffnen, hinzufügen, wiederöffnen, Download als Projekt oder PNG | Bestanden |
+| Import | Beide Quellen zusammen, mehrere und komprimierte draw.io-Seiten, Gruppenpositionen, ausgeblendete Ebenen, Beschriftungen, eingebettete Bilder und Wegpunkte, Drag-and-drop, fehlerhafte Eingaben | Bestanden. Ein fehlerhafter Stapel ließ das Board unberührt. Externe Testbilder wurden nicht abgerufen. |
+| Speicherung | Neuladen, einzelner lokaler Entwurf, Speicherausfall, Sicherung trotz Speicherausfall, Gastentwurf kehrt nach dem Verlassen zurück | Bestanden. Volle Ablage wurde durch einen ausgelösten Speicherfehler simuliert. |
+| Darstellung | Three.js und erzwungene 2D-Ausweichdarstellung, Mausrad, Hand, mittlere Maustaste, Leertaste, Einpassen, manuelle Vergrößerung und Ausrichtungswechsel | Bestanden |
+| Oberflächen | 28 Fenstergrößen zwischen 320 und 1.440 Pixel Breite, jeweils Beispiel, Auswahl und nachgestellte Teilnehmerleiste mit acht Personen. Kurze Fenster, Hochformat, Querformat, Dialoge und Touch-Eingaben | Bestanden. Zwei-Finger-Zoom wurde über Chromium-Toucheingaben geprüft. |
+| Einladungen | QR-Code aus dem angezeigten Canvas zurückgelesen und mit dem vollständigen Link verglichen. Kopieren und verweigerter Zugriff simuliert. Annahme per Link und per Einfügen, Abbruch und Wiederholung | Bestanden |
+| Live-Bearbeitung | Drei isolierte Browserkontexte mit direkter Verbindung und Relay. Gleichzeitige Ergänzungen, Gastimport, Zeiger in beiden Richtungen, gemeinsame Stiländerung, Rücknahme und identische Projektstände | Bestanden |
+| Netzgrenzen | Direktverbindung technisch ausgeschlossen. Automatischer Wechsel auf das echte Relay mit 74 Objekten, Gegenprobe über direktes WebRTC und Test ohne WebRTC auf beiden Seiten | Bestanden unter Testbedingungen |
+| Störungen | Fehlerhafter und abgelaufener Link, falscher Zugangswert, Gast schließt den Tab, Host beendet die Sitzung, letzten Stand sichern und danach offline lokal arbeiten | Bestanden. Das Platzlimit wurde mit simulierten Kanälen geprüft. |
+
+## Abgleich mit den Originalformaten
+
+Der Abgleich bestand in allen fünf genannten Browservarianten mit denselben Quelldateien. Die externen Testgrafiken bleiben außerhalb des Repositorys.
+
+- **draw.io** · Die lokale Desktop-Anwendung exportierte [den Beispielprozess](../public/examples/ablauf.drawio) mit eingebetteten Diagrammdaten als PNG und SVG. Beide lieferten zwei bearbeitbare Formen, den richtigen Text und einen Pfeil mit korrektem Start und Ziel.
+- **Excalidraw** · Die [Originalszene](https://github.com/excalidraw/excalidraw/blob/69172518099dde53f96febec45971759576f4c3a/.github/assets/banner/scene.excalidraw) enthält 31 Einträge. 12 Beschriftungen gehören zu anderen Objekten. Nach dem Import blieben 19 bearbeitbare Objekte erhalten, darunter zwei beschriftete Haftnotizen und sieben beidseitig gebundene Pfeile. Alle Texte waren vorhanden. Neuladen und PNG-Export gelangen.
+- **Excalidraw-Bildformate** · Die [Original-Testdateien](https://github.com/excalidraw/excalidraw/tree/69172518099dde53f96febec45971759576f4c3a/packages/excalidraw/tests/fixtures) der Generationen 1 und 2 lieferten je Version denselben bearbeitbaren Text aus PNG und SVG.
+
+## Wiederholen
+
+Mit Node.js 24 im Projektordner ausführen.
+
+```sh
+npm ci --ignore-scripts
+npx playwright install chromium
+npm test
+npm run build
+npm run test:preview
+```
+
+Der [Pages-Workflow](../.github/workflows/pages.yml) prüft vor der Veröffentlichung das Modell und den gebauten Editor in Chromium. Für andere Browser zuerst die passende Playwright-Engine installieren oder den lokal vorhandenen Chrome- oder Edge-Kanal wählen. `BROWSER` akzeptiert `chromium`, `webkit`, `firefox`, `chrome` und `msedge`.
+
+Für die Sitzungstests eine Vorschau mit `npm run preview` starten. In einem zweiten Terminal ausführen.
+
+```sh
+npm run test:live
+npm run test:join
+```
+
+`BOARD_URL` wählt eine andere Testseite. Mit `GUEST_BROWSER` kann der Gast beim Beitrittstest separat gewählt werden. `JOIN_SMOKE=1` beschränkt diesen Test auf den Beitritt bei ausgeschlossener Direktverbindung, Änderungen, lokale Sicherung und Verlassen.
+
+Der optionale Test `REFERENCE_DIR=/pfad/zur/probe npm run test:reference` liest aus diesem Verzeichnis die beiden draw.io-Exporte `ablauf.drawio.png` und `ablauf.drawio.svg`, die Excalidraw-Datei `scene.excalidraw` sowie `test_embedded_v1` und `smiley_embedded_v2` jeweils als PNG und SVG. Die Dateien werden nur im lokalen Prüfprofil geöffnet.
+
+## Was offen bleibt
+
+- Physische Geräte in getrennten WLAN- und Mobilfunknetzen, Safari auf iOS und Chrome auf Android wurden nicht abgenommen. Playwright-WebKit und Touch-Simulation decken diese Bedingungen nur teilweise ab. Für die Abnahme den Gastgeber aktiv lassen, den QR-Code mit einem Telefon im Mobilfunk scannen und nach dem Beitritt in beiden Richtungen Objekte und Zeiger prüfen.
+- Der Test schließt direkte ICE-Kandidaten aus. Er simuliert weder Funklöcher noch Netzwechsel, Hintergrundsperren, sämtliche Firewalls oder die Last einer dauerhaft voll besetzten Sitzung. [Der öffentliche Relaydienst](https://docs.iroh.computer/concepts/relays) ist für Tests vorgesehen und kann ausgelastet sein.
+- Die Prüfung belegt konkrete Abläufe. Sie ist keine Garantie für jede Quelldatei, vollständige visuelle Übereinstimmung, verlustfreien Rückexport, Barrierefreiheit, Datensicherheit oder Langzeitverfügbarkeit. Originaldateien und separate Projektkopien bleiben wichtig.

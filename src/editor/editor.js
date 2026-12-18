@@ -8,6 +8,13 @@ import {
   copy,
   length,
   bounds,
+  isEdge,
+  pathPoints,
+  editPoint,
+  rotate,
+  center,
+  resizeBox,
+  edgeLabel,
   pathTypes,
   inks,
   clamp,
@@ -31,7 +38,8 @@ const corners = [
   [1, 1],
   [0, 1],
 ]
-const corner = (e, i) => ({ x: e.x + corners[i][0] * e.w, y: e.y + corners[i][1] * e.h })
+const corner = (e, i) =>
+  rotate({ x: e.x + corners[i][0] * e.w, y: e.y + corners[i][1] * e.h }, center(e), e.angle)
 
 export class Editor {
   constructor(board, events) {
@@ -71,7 +79,11 @@ export class Editor {
     this.bind()
     this.fit()
     new ResizeObserver(() => {
+      const { x, y, zoom } = this.stage
+      const refit =
+        this.fitted && x === this.fitted.x && y === this.fitted.y && zoom === this.fitted.zoom
       this.stage.resize()
+      if (refit) this.fit()
       this.refresh()
     }).observe(this.root)
     Promise.all([
@@ -102,6 +114,7 @@ export class Editor {
     this.refresh()
   }
   cancel() {
+    if (this.drag && this.preview.length) this.events.move(this.drag.p, null)
     this.drag = null
     this.preview = []
     this.refresh()
@@ -143,6 +156,7 @@ export class Editor {
     }
   }
   history(redo = false) {
+    if (!this.events.allowed()) return
     const from = redo ? this.redo : this.undo,
       to = redo ? this.undo : this.redo
     const record = from.pop()
@@ -154,6 +168,8 @@ export class Editor {
   }
   fit() {
     this.stage.fit(visible(this.board.items))
+    const { x, y, zoom } = this.stage
+    this.fitted = { x, y, zoom }
   }
   get chosen() {
     return this.board.items.filter((e) => this.selected.has(e.id))
@@ -200,17 +216,28 @@ export class Editor {
     } else Object.assign(this.pen, values)
     this.refresh()
   }
-  remove(ids = this.selected) {
+  removing(ids) {
     const remove = new Set(ids)
     for (const e of this.board.items) if (remove.has(e.from) || remove.has(e.to)) remove.add(e.id)
+    return remove
+  }
+  remove(ids = this.selected) {
+    const remove = this.removing(ids)
     if (remove.size) this.commit([], Array.from(remove))
     this.selected.clear()
     this.refresh()
   }
   duplicate() {
     if (!this.chosen.length) return
-    const set = copy(this.chosen, 28, 28)
+    this.insert(this.visibleSelection)
+  }
+  insert(items, dx = 28, dy = 28) {
+    const set = copy(items, dx, dy)
+    this.use('select')
     if (this.commit(set)) this.select(set)
+  }
+  get visibleSelection() {
+    return visible(this.board.items).filter((e) => this.selected.has(e.id))
   }
   refresh() {
     if (this.frame) return
@@ -228,11 +255,12 @@ export class Editor {
       if (c.preview) items.set(c.preview.id, c.preview)
     }
     for (const e of this.preview) items.set(e.id, e)
+    if (this.drag?.erase) for (const id of this.removing(this.drag.erase)) items.delete(id)
     const scene = visible([...items.values()])
     s.render(scene)
     const overlay = $('overlay')
     overlay.replaceChildren()
-    const box = (e, handles) => {
+    const box = (e, handles, item) => {
       const p = s.point(e),
         r = document.createElement('div')
       r.className = 'selection' + (handles ? '' : ' multi')
@@ -242,17 +270,21 @@ export class Editor {
         width: e.w * s.zoom + 6 + 'px',
         height: e.h * s.zoom + 6 + 'px',
       })
-      if (handles)
-        for (const [x, y] of corners) {
+      if (handles) {
+        const edge = isEdge(item)
+        const points = edge ? pathPoints(item) : corners.map((_, i) => corner(item, i))
+        for (const point of points) {
           const handle = document.createElement('i')
-          handle.style.left = x * 100 + '%'
-          handle.style.top = y * 100 + '%'
+          if (edge) handle.className = 'endpoint'
+          handle.style.left = (point.x - e.x) * s.zoom + 3 + 'px'
+          handle.style.top = (point.y - e.y) * s.zoom + 3 + 'px'
           r.append(handle)
         }
+      }
       overlay.append(r)
     }
     for (const e of scene)
-      if (this.selected.has(e.id)) box(bounds([e]), this.selected.size === 1 && !e.from && !e.to)
+      if (this.selected.has(e.id)) box(bounds([e]), this.selected.size === 1, e)
     if (this.drag?.type === 'marquee') box(this.drag.box, false)
     $('percent').textContent = Math.round(s.zoom * 100) + ' %'
     $('undo').disabled = !this.undo.length
@@ -333,11 +365,18 @@ export class Editor {
   }
   editText(e = this.chosen[0], fresh = false) {
     if (!e || ['image', 'pen', 'illustration'].includes(e.type) || !this.events.allowed()) return
+    const anchor = isEdge(e)
+      ? edgeLabel(visible(this.board.items).find((o) => o.id === e.id) || e)
+      : e
     const a = $('typing'),
-      p = this.stage.point(e),
+      p = this.stage.point(anchor),
       z = this.stage.zoom
-    const w = clamp(e.w * z, 155, this.stage.w - 16),
-      h = clamp(e.h * z, 58, Math.max(58, this.stage.h / 2))
+    const w = clamp(anchor.w * z, 155, this.stage.w - 16),
+      h = clamp(anchor.h * z, 58, Math.max(58, this.stage.h / 2))
+    if (isEdge(e)) {
+      p.x -= (w - anchor.w * z) / 2
+      p.y -= (h - anchor.h * z) / 2
+    }
     a.value = e.text
     a.hidden = false
     Object.assign(a.style, {
@@ -415,15 +454,24 @@ export class Editor {
     }
     const target = this.at(p)
     if (this.tool === 'select') {
-      const [item] = this.chosen
-      if (item && this.selected.size === 1 && !item.from && !item.to) {
-        const b = bounds([item])
-        const i = corners.findIndex(
-          (_, i) => length(p, corner(b, i)) * s.zoom < (ev.pointerType === 'touch' ? 18 : 10),
-        )
+      const item = this.selected.size === 1 ? this.visibleSelection[0] : null
+      if (item) {
+        const b = item
+        const edge = isEdge(item)
+        const points = edge ? pathPoints(item) : corners.map((_, i) => corner(b, i))
+        let i = -1,
+          nearest = ev.pointerType === 'touch' ? 18 : 10
+        for (const [j, point] of points.entries()) {
+          const dist = length(p, point) * s.zoom
+          if (dist < nearest) {
+            i = j
+            nearest = dist
+          }
+        }
         if (i >= 0) {
-          d.type = 'resize'
-          d.start = corner(b, (i + 2) % 4)
+          d.type = edge ? 'point' : 'resize'
+          if (edge) d.index = i
+          else d.start = corner(b, (i + 2) % 4)
           d.item = item
           return
         }
@@ -447,22 +495,7 @@ export class Editor {
         d.box = rect(p, p)
       }
     } else if (d.type === 'eraser') {
-      if (target) this.remove([target.id])
-    } else if (d.type === 'text') {
-      this.use('select')
-      this.editText(
-        element({
-          ...this.pen,
-          type: 'text',
-          x: p.x,
-          y: p.y,
-          w: 200,
-          h: 44,
-          ink: this.pen.stroke,
-          align: 'left',
-        }),
-        true,
-      )
+      d.erase = new Set(target ? [target.id] : [])
     } else {
       d.id = uid()
       d.points = [[p.x, p.y]]
@@ -494,32 +527,56 @@ export class Editor {
       if (type === 'pan') {
         s.x = d.x - (screen.x - d.screen.x) / s.zoom
         s.y = d.y - (screen.y - d.screen.y) / s.zoom
-      } else if (type === 'move')
-        this.preview = d.items.map((e) => ({ ...e, x: e.x + q.x - p.x, y: e.y + q.y - p.y }))
-      else if (type === 'resize') {
-        const b = rect(d.start, q)
-        b.w = Math.max(3, b.w)
-        b.h = Math.max(3, b.h)
+      } else if (type === 'move') {
+        const e = d.target
+        if (d.items.length === 1 && isEdge(e) && e.from && e.to && e.points.length === 2) {
+          const [a, b] = pathPoints(e)
+          this.preview = [
+            element(
+              line(
+                [
+                  [a.x, a.y],
+                  [q.x, q.y],
+                  [b.x, b.y],
+                ],
+                { ...e, angle: 0 },
+              ),
+            ),
+          ]
+          d.bend = true
+        } else this.preview = d.items.map((e) => ({ ...e, x: e.x + q.x - p.x, y: e.y + q.y - p.y }))
+      } else if (type === 'point') {
+        this.preview = [editPoint(d.item, d.index, q, this.at(q, true)?.id)]
+      } else if (type === 'text') {
+        return
+      } else if (type === 'resize') {
+        const b = resizeBox(d.start, q, d.item.angle)
         this.preview = [resize(d.item, b)]
       } else if (type === 'marquee') {
         d.box = rect(p, q)
         const b = d.box
         this.select(
-          visible(this.board.items).filter(
-            (e) => e.x >= b.x && e.x + e.w <= b.x + b.w && e.y >= b.y && e.y + e.h <= b.y + b.h,
-          ),
+          visible(this.board.items).filter((item) => {
+            const e = bounds([item])
+            return e.x >= b.x && e.x + e.w <= b.x + b.w && e.y >= b.y && e.y + e.h <= b.y + b.h
+          }),
         )
       } else if (type === 'eraser') {
         const t = this.at(q)
-        if (t) this.remove([t.id])
+        if (t) d.erase.add(t.id)
       } else {
         const style = { ...this.pen, id: d.id, type, ink: this.pen.stroke }
         if (pathTypes.includes(type)) {
-          if (type === 'pen' && d.points.length < 11998) d.points.push([q.x, q.y])
+          if (
+            type === 'pen' &&
+            d.points.length < 12000 &&
+            (d.points.at(-1)[0] !== q.x || d.points.at(-1)[1] !== q.y)
+          )
+            d.points.push([q.x, q.y])
           const to = type === 'pen' ? undefined : this.at(q, true)?.id
           this.preview = [
             element(
-              line([...d.points, [q.x, q.y]], {
+              line(type === 'pen' ? d.points : [...d.points, [q.x, q.y]], {
                 ...style,
                 from: d.from,
                 to: to === d.from ? undefined : to,
@@ -546,6 +603,8 @@ export class Editor {
       id,
       type,
       ...b,
+      w: Math.max(3, b.w),
+      h: Math.max(3, b.h),
       radius: type === 'rect' ? 10 : 0,
       ink: this.pen.stroke,
       fill: note && this.pen.fill === 'transparent' ? '#ffed9f' : this.pen.fill,
@@ -559,12 +618,50 @@ export class Editor {
     if (!d || d.pid !== ev.pointerId) return
     const { p, type } = d,
       screen = this.coords(ev)
-    this.events.move(this.stage.world(screen.x, screen.y), null)
+    const q = this.stage.world(screen.x, screen.y)
+    this.events.move(q, null)
+    if (type === 'eraser') {
+      this.cancel()
+      if (d.erase.size) this.remove(d.erase)
+      return
+    }
+    if (type === 'text') {
+      this.use('select')
+      this.editText(
+        element({
+          ...this.pen,
+          type: 'text',
+          x: p.x,
+          y: p.y,
+          w: 200,
+          h: 44,
+          ink: this.pen.stroke,
+          align: 'left',
+        }),
+        true,
+      )
+      return
+    }
+    if (!d.moved && pathTypes.includes(type)) {
+      const end = type === 'pen' ? [p.x + 0.1, p.y + 0.1] : [p.x + 140, p.y]
+      this.preview = [
+        element(
+          line([[p.x, p.y], end], {
+            ...this.pen,
+            id: d.id,
+            type,
+            from: d.from,
+            ink: this.pen.stroke,
+            fill: 'transparent',
+          }),
+        ),
+      ]
+    }
     if (!d.moved && ['rect', 'diamond', 'ellipse', 'note'].includes(type)) {
       this.preview = [
         this.shape(type, d.id, {
           x: p.x - 80,
-          y: p.y - 50,
+          y: p.y - (type === 'note' ? 74 : 50),
           w: 160,
           h: type === 'note' ? 148 : 100,
         }),
@@ -576,6 +673,7 @@ export class Editor {
       this.tap = { id: d.target.id, t: performance.now() }
     }
     const objects = this.preview
+    this.preview = []
     this.cancel()
     if (!objects.length) return
     if (d.items || d.item) {
@@ -583,6 +681,10 @@ export class Editor {
       const changed = objects.flatMap((e) => {
         const now = current.get(e.id)
         if (!now) return []
+        if (type === 'point' || d.bend) {
+          const { x, y, w, h, angle, points, from, to } = e
+          return [{ ...now, x, y, w, h, angle, points, from, to }]
+        }
         return [
           d.item ? resize(now, { x: e.x, y: e.y, w: e.w, h: e.h }) : { ...now, x: e.x, y: e.y },
         ]
@@ -631,10 +733,32 @@ export class Editor {
         if (k === 'Z') this.history(e.shiftKey)
         else if (k === 'Y') this.history(true)
         else if (k === 'D') this.duplicate()
-        else if (k === 'A') this.select(this.board.items)
-        else if (k === 'S') this.events.save()
-        else if (k === 'O') $('load').click()
+        else if (k === 'A') {
+          this.use('select')
+          this.select(this.board.items)
+        } else if (k === 'S') this.events.save()
+        else if (k === 'O') this.events.open()
         else return
+        e.preventDefault()
+        return
+      }
+      if (e.altKey) return
+      if (
+        e.target.matches('button') &&
+        (k === 'ENTER' || k === ' ') &&
+        e.target.matches(':focus-visible')
+      )
+        return
+      const arrow = { ARROWLEFT: [-1, 0], ARROWRIGHT: [1, 0], ARROWUP: [0, -1], ARROWDOWN: [0, 1] }[
+        k
+      ]
+      if (arrow && this.selected.size) {
+        const step = e.shiftKey ? 10 : 1
+        this.commit(
+          this.chosen
+            .filter((item) => !item.from || !item.to || item.points.length > 2)
+            .map((item) => ({ ...item, x: item.x + arrow[0] * step, y: item.y + arrow[1] * step })),
+        )
         e.preventDefault()
         return
       }

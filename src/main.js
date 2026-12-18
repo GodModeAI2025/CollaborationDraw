@@ -6,6 +6,7 @@ import { mergeFiles, parseFile } from './importers/index.js'
 import { Room } from './collaboration/room.js'
 import { invitation, inviteHash, pastedInvite } from './collaboration/invitation.js'
 import { Editor } from './editor/editor.js'
+import { enableClipboard } from './editor/clipboard.js'
 import { mount, icon, $ } from './editor/icons.js'
 
 mount()
@@ -83,11 +84,16 @@ const room = new Room({
     ),
   warn,
 })
+const locked = () => !!join || room.online || room.state === 'connecting'
 const editor = new Editor(initial, {
   changed,
   edit: (tx) => room.edit(tx),
   move: (p, preview) => room.move(p, preview),
   save: saveProject,
+  open: () => {
+    if (!locked()) $('load').click()
+    else warn('Öffnen ist während der Sitzung gesperrt. Du kannst Dateien importieren.')
+  },
   allowed: () => {
     if (join && !room.online) {
       warn('Keine Verbindung. Bitte der Sitzung erneut beitreten.')
@@ -187,16 +193,23 @@ async function ingest(files) {
   if (!files.length) return
   try {
     const old = editor.board
-    const { added, title, warnings } = await mergeFiles(files, sample ? project('') : old)
+    const { added, title, sketch, warnings } = await mergeFiles(files, sample ? project('') : old)
     if (!added.length) throw Error('Keine Objekte zum Hinzufügen')
     if (editor.board !== old) throw Error('Das Board hat sich geändert. Bitte erneut importieren.')
     const remove = sample ? old.items.map((e) => e.id) : []
-    if (editor.commit(added, remove, title === old.title ? undefined : title)) {
+    if (
+      editor.commit(
+        added,
+        remove,
+        title === old.title ? undefined : title,
+        editor.undo,
+        sketch !== old.sketch ? { sketch } : {},
+      )
+    ) {
       editor.use('select')
       editor.fit()
       warn(
-        added.length +
-          ' Objekte importiert' +
+        (added.length === 1 ? '1 Objekt importiert' : added.length + ' Objekte importiert') +
           (warnings.length ? ' · ' + warnings.join(' · ') : ''),
       )
     }
@@ -212,11 +225,12 @@ $('files').onchange = (e) => {
 $('load').onchange = async (e) => {
   const file = e.target.files[0]
   e.target.value = ''
-  if (!file || room.online || join) return
+  if (!file || locked()) return
   try {
     if (file.size > MAX_BYTES) throw Error('Datei ist größer als 8 MB')
     const data = parseFile(await file.text(), file.name)
     if (!data.native) throw Error('Zum Hinzufügen einer Zeichnung bitte Importieren verwenden')
+    if (locked()) return
     const open = () => editor.replace(data.board, true)
     if (!editor.board.items.length || sample) open()
     else
@@ -281,9 +295,9 @@ document.addEventListener('keydown', (e) => {
 })
 $('project').onclick = () =>
   showMenu($('project'), [
-    ['FilePlus', 'Neues Board', reset, room.state !== 'idle' || join],
+    ['FilePlus', 'Neues Board', reset, locked()],
     ['PencilLine', 'Umbenennen', rename],
-    ['FolderOpen', 'Projekt öffnen', () => $('load').click(), room.state !== 'idle' || join],
+    ['FolderOpen', 'Projekt öffnen', editor.events.open, locked()],
     ['Save', 'Projekt speichern', saveProject],
     '-',
     ['FileUp', 'Dateien importieren', () => $('files').click()],
@@ -298,7 +312,9 @@ $('export').onclick = () =>
   ])
 $('palette').onclick = () => {
   const chosen = editor.chosen.filter(stylable)
-  const targets = chosen.length ? chosen : [editor.pen]
+  const targets = chosen.length
+    ? chosen
+    : [{ ...editor.pen, type: editor.scope === 'Neu' ? editor.tool : undefined, points: [] }]
   const strokes = targets.filter(hasStroke),
     text = targets.filter(hasText),
     filled = targets.filter(hasFill)
@@ -345,7 +361,9 @@ $('palette').onclick = () => {
   if (filled.length)
     group(
       'Füllung',
-      fills.map((c) => [c, { fill: c }, filled.every((e) => e.fill === c), c]),
+      fills
+        .filter((c) => c !== 'transparent' || !filled.some((e) => e.type === 'note' && !e.text))
+        .map((c) => [c, { fill: c }, filled.every((e) => e.fill === c), c]),
     )
   if (strokes.length)
     group(
@@ -371,9 +389,37 @@ $('palette').onclick = () => {
   ])
 }
 function help() {
+  const keys = [
+    ['Auswahl und Hand', 'V / H'],
+    ['Rechteck, Raute und Ellipse', 'R / D / O'],
+    ['Pfeil, Linie und Freihand', 'A / L / P'],
+    ['Text, Notiz und Radierer', 'T / N / E'],
+    ['Ansicht bewegen', 'Leertaste + Ziehen'],
+    ['Zoom und alles anzeigen', '+ / − / F'],
+    ['Beschriften und neue Zeile', 'Enter / ⇧ Enter'],
+    ['Auswahl verschieben', 'Pfeiltasten, ⇧ für 10'],
+    ['Abbrechen und abwählen', 'Esc'],
+    ['Alles auswählen, duplizieren', 'Strg/⌘ + A / D'],
+    ['Kopieren, ausschneiden, einfügen', 'Strg/⌘ + C / X / V'],
+    ['Rückgängig, wiederholen', 'Strg/⌘ + Z / ⇧ Z'],
+    ['Projekt öffnen, speichern', 'Strg/⌘ + O / S'],
+  ]
   modal(
     'So geht’s',
-    '<p><b>Zeichnen</b> · Wähle eine Form und ziehe sie auf. Doppelklick oder Doppeltipp zum Beschriften. Mit gedrückter Umschalttaste wählst du mehrere Objekte aus.</p><p><b>Verbinden</b> · Ziehe einen Pfeil von einer Form zur nächsten. Beim Verschieben bleibt er verbunden.</p><p><b>Ansicht</b> · Leertaste und Ziehen verschiebt die Fläche. Zwei Finger bewegen und zoomen. Mit F passt alles ins Bild.</p><p><b>Importieren</b> · Wähle eine oder mehrere Dateien. Der erste Import ersetzt das unberührte Beispiel. Weitere Zeichnungen landen daneben.</p><p><a download href="./examples/ablauf.drawio">draw.io-Beispiel</a> · <a download href="./examples/skizze.excalidraw">Excalidraw-Beispiel</a></p><p><b>Speichern</b> · Strg/⌘ + S lädt eine bearbeitbare Projektdatei herunter. Der Browser merkt sich einen lokalen Entwurf. Gastprojekte werden nur auf Wunsch heruntergeladen.</p><a href="./licenses.txt" target="_blank" rel="noopener">Lizenzen</a>',
+    `
+    <p><b>Zeichnen</b> · Wähle eine Form und ziehe sie auf oder tippe auf die Fläche. Doppelklick oder Doppeltipp zum Beschriften. Ziehe einen Auswahlrahmen oder halte die Umschalttaste für mehrere Objekte gedrückt.</p>
+    <p><b>Präzise und Skizze</b> · Mit Auswahl änderst du nur die markierten Objekte. Mit aktivem Zeichenwerkzeug legst du den Stil für neue Objekte fest. Drücke Esc oder wähle den Auswahlpfeil für das ganze Board. Bilder behalten ihr Aussehen.</p>
+    <p><b>Verbinden</b> · Ziehe einen Pfeil von einer Form zur nächsten. Beim Verschieben bleibt er verbunden. Wähle den Pfeil und ziehe einen Endpunkt, um ihn neu zu verbinden.</p>
+    <p><b>Ansicht</b> · Mit zwei Fingern oder mit der Hand bewegst du die Fläche. Die Taste neben dem Zoom passt alles ins Bild.</p>
+    <details><summary>Tastenkürzel</summary><dl>${keys.map(([task, shortcut]) => '<dt>' + task + '</dt><dd>' + shortcut + '</dd>').join('')}</dl></details>
+    <details><summary>Import und Beispiele</summary>
+      <p>Wähle Dateien zusammen aus oder ziehe sie auf das Board. Der erste Import ersetzt das unveränderte Beispiel. Weitere Zeichnungen landen daneben. Du kannst auch Objekte oder Text einfügen.</p>
+      <p>Aus draw.io und Excalidraw werden bearbeitbare Objekte. Bei PNG und SVG sind dafür eingebettete Projektdaten erforderlich. Ausgeblendete draw.io-Inhalte werden ausgelassen. Prüfe das Ergebnis vor dem Teilen und behalte die Originale.</p>
+      <p><a download href="./examples/ablauf.drawio">draw.io-Beispiel</a> · <a download href="./examples/skizze.excalidraw">Excalidraw-Beispiel</a></p>
+    </details>
+    <details><summary>Zusammenarbeiten</summary><p>Aktiviere beim Einladen „Automatisch verbinden“ und lasse den Gastgeber-Tab geöffnet. Alle mit Link dürfen das ganze Board bearbeiten und sichern. Zwischen WLAN und Mobilfunk kann der Gast über das verschlüsselte Test-Relay beitreten. Nutze dafür einen aktuellen Link.</p></details>
+    <details><summary>Speichern und Export</summary><p>Strg/⌘ + S lädt eine bearbeitbare .cdraw-Datei herunter. Der Browser merkt sich einen lokalen Entwurf, soweit Platz vorhanden ist. Gastprojekte werden nur auf Wunsch heruntergeladen. PNG exportiert ein Bild ohne Bearbeitungsdaten.</p></details>
+    <p><a href="./licenses.txt" target="_blank" rel="noopener">Lizenzen</a></p>`,
   )
 }
 $('help').onclick = help
@@ -389,6 +435,7 @@ function avatar(u) {
   return a
 }
 function status() {
+  if (room.online && !join && sample) changed()
   editor.members(room.users)
   $('people').replaceChildren(...(room.users.length ? room.users : [{ name: 'Du' }]).map(avatar))
   $('share').querySelector('span').textContent = room.online
@@ -556,22 +603,27 @@ function session() {
         $('username').focus()
         return
       }
-      if (!join && sample) changed()
       room.start(name, join, {
         automatic: $('automatic')?.checked,
         forceRelay: $('forceRelay')?.checked,
       })
     }
     if (join) $('home').onclick = leave
-    else $('pasteInvite').onclick = pasteDialog
+    else $('pasteInvite').onclick = () => pasteDialog()
   }
 }
-function pasteDialog() {
+function pasteDialog(value = '') {
   modal(
     'Einladung öffnen',
     '<form><label for="invitation">Einladungslink</label><input type="text" autocomplete="off" id="invitation" placeholder="https://…/#join=…" required><p class="foot">Dein lokales Board bleibt in diesem Browser gespeichert.</p><p id="invalid" role="alert" hidden></p><button class="primary wide">Weiter</button></form>',
   )
   const field = $('invitation')
+  field.value = value
+  if (value && !pastedInvite(value)) {
+    $('invalid').hidden = false
+    $('invalid').textContent =
+      'Der Link ist unvollständig. Bitte den gesamten Link aus „Einladen“ kopieren.'
+  }
   field.focus()
   field.form.onsubmit = (e) => {
     e.preventDefault()
@@ -603,8 +655,9 @@ window.addEventListener('hashchange', () => {
     return
   }
   if (!next && location.hash) {
+    const hash = location.hash
     restore()
-    pasteDialog()
+    pasteDialog(hash)
     return
   }
   if (!saveLocal()) {
@@ -613,6 +666,14 @@ window.addEventListener('hashchange', () => {
   }
   location.reload()
 })
+enableClipboard(editor, ingest, (link) => {
+  if (locked()) warn('Du bist schon in einer Sitzung. Öffne den Link in einem neuen Tab.')
+  else pasteDialog(link)
+})
 status()
 if (join) session()
-else if (location.hash.startsWith('#join')) pasteDialog()
+else if (location.hash.startsWith('#join')) {
+  const hash = location.hash
+  history.replaceState(null, '', location.pathname)
+  pasteDialog(hash)
+}

@@ -22,6 +22,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
+      - run: npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Check static editor, files and touch controls in Chromium
+        run: npm run test:preview
+        timeout-minutes: 10
       - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: dist

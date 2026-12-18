@@ -78,6 +78,48 @@ export function resolve(e, map) {
   if (b) p[p.length - 1] = anchor(b, p.length === 2 && a ? center(a) : at(-2))
   return line(p, e)
 }
+export const isEdge = (e) => e.type === 'arrow' || e.type === 'line'
+
+export function edgeLabel(e) {
+  const b = labelBox(e)
+  const p = rotate({ x: e.x + b.x + b.w / 2, y: e.y + b.y + b.h / 2 }, center(e), e.angle)
+  return { x: p.x - b.w / 2, y: p.y - b.h / 2, w: b.w, h: b.h, angle: e.angle }
+}
+export function visualBounds(items) {
+  return bounds([...items, ...items.filter((e) => e.points && e.text).map(edgeLabel)])
+}
+export function resizeBox(anchor, q, angle = 0) {
+  const local = rotate(q, anchor, -angle)
+  const dx = local.x - anchor.x,
+    dy = local.y - anchor.y
+  const w = Math.max(3, Math.abs(dx)),
+    h = Math.max(3, Math.abs(dy))
+  const mid = rotate(
+    { x: anchor.x + ((dx < 0 ? -1 : 1) * w) / 2, y: anchor.y + ((dy < 0 ? -1 : 1) * h) / 2 },
+    anchor,
+    angle,
+  )
+  return { x: mid.x - w / 2, y: mid.y - h / 2, w, h }
+}
+
+// Grip and duplicate positions must use the visible border intersections.
+export function pathPoints(e) {
+  const c = center(e)
+  return e.points.map(([x, y]) => rotate({ x: x + e.x, y: y + e.y }, c, e.angle))
+}
+export function editPoint(e, index, q, target) {
+  const points = pathPoints(e)
+  const last = points.length - 1
+  points[index] = q
+  const from = index === 0 ? (target === e.to ? undefined : target) : e.from
+  const to = index === last ? (target === e.from ? undefined : target) : e.to
+  return element(
+    line(
+      points.map((p) => [p.x, p.y]),
+      { ...e, from, to, angle: 0 },
+    ),
+  )
+}
 export function hit(e, pt, pad = 5) {
   const q = rotate(pt, center(e), -(e.angle || 0)),
     x = q.x - e.x,
@@ -86,7 +128,8 @@ export function hit(e, pt, pad = 5) {
     const b = labelBox(e)
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return true
   }
-  if (x < -pad || x > e.w + pad || y < -pad || y > e.h + pad) return false
+  const margin = pad + (e.width || 0) / 2
+  if (x < -margin || x > e.w + margin || y < -margin || y > e.h + margin) return false
   if (e.points) {
     const p = samples(e)
     return p.slice(1).some(([x2, y2], i) => {
@@ -94,7 +137,7 @@ export function hit(e, pt, pad = 5) {
         dx = x2 - a,
         dy = y2 - b
       const t = clamp(((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1), 0, 1)
-      return Math.hypot(a + dx * t - x, b + dy * t - y) < pad + e.width
+      return Math.hypot(a + dx * t - x, b + dy * t - y) <= margin
     })
   }
   const dx = Math.abs((x - e.w / 2) / (e.w / 2 + pad)),

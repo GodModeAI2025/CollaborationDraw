@@ -2,18 +2,22 @@
 
 | Ordner | Aufgabe |
 | --- | --- |
-| `src/importers/` | draw.io-XML einschließlich Raw DEFLATE, Excalidraw-JSON und Projektdaten lesen |
+| `src/importers/` | draw.io-XML einschließlich Raw DEFLATE, Excalidraw-JSON, Projektdaten, Rasterbilder und eingebettete Zeichnungen lesen |
 | `src/model/` | Objekte normalisieren, Begrenzungen prüfen, Verbindungen berechnen, Änderungen anwenden |
 | `src/editor/` | Maus, Stift, Touch, Auswahl, Text, lokale Undo-Historie und Vorschau |
 | `src/render/` | Orthografische Three.js-Szene, Canvas-Texturen, Rough.js, Canvas-Fallback und PNG |
 | `src/collaboration/` | Raum, Einladungen, WebRTC, optionales iroh-Relay, Teilnehmer und Live-Zeiger |
 | `public/examples/` | Zwei kleine Eingabedateien, die sich gemeinsam laden lassen |
 | `tests/` | Node-Tests und Playwright-Szenarien |
-| `.github/workflows/` | Build, Modelltests und Veröffentlichung auf GitHub Pages |
+| `.github/workflows/` | Modelltests, Build, Browserprüfung und Veröffentlichung auf GitHub Pages |
 
 ## Projektdatei
 
 Ein Board trägt die Kennung `CollaborationDraw`, Version 1, einen Titel und eine geordnete Liste von Objekten. Objektpositionen und Zeiger verwenden Weltkoordinaten. Zoom und Ausschnitt bleiben lokal. Pfadpunkte sind relativ zur linken oberen Ecke. Die Felder `from` und `to` verweisen auf die IDs verbundener Objekte. Beim Import bekommen alle Elemente neue IDs und Verweise werden innerhalb des Imports angepasst. So lässt sich dieselbe Datei mehrfach hinzufügen.
+
+Das optionale Feld `sketch` speichert den Board-Standard. Ältere Dateien ohne diesen Wert bleiben lesbar. Die Darstellung einzelner Objekte wird über `rough` und `hand` festgelegt. Eine Umstellung von Board oder Auswahl ist eine einzelne Änderung und lässt sich rückgängig machen. Eine Werkzeugvorgabe für neue Objekte bleibt lokal, bis ein Objekt gezeichnet wird.
+
+Mehrere Dateien werden zusammen geprüft und dann in einem Schritt hinzugefügt. Bei einem Fehler in einer Datei bleibt der vorherige Stand erhalten. Der Import überspringt in draw.io ausgeblendete Zellen und deren Kinder. Aus SVG liest er ausschließlich eingebettete Zeichnungsdaten. Für PNG werden bekannte Textblöcke geprüft. Die Datei eines eingelesenen Diagramms kann selbst eingebettete Bilder enthalten. Vor einer Freigabe sollte das Ergebnis deshalb kontrolliert werden.
 
 ## Sitzungsablauf
 

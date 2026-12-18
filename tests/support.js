@@ -35,7 +35,7 @@ export async function page(
       }
     })
   if (init) await p.addInitScript(init)
-  await p.goto(address)
+  await p.goto(address, { timeout: 35000, waitUntil: 'domcontentloaded' })
   await p.locator('#stage[data-count]').waitFor()
   await p.evaluate(() => document.fonts.ready)
   return p
