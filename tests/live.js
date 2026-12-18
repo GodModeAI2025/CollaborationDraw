@@ -98,7 +98,7 @@ try {
   third.setDefaultTimeout(28000)
   await third.locator('#username').fill('Tom')
   await third.locator('#forceRelay').check()
-  await third.locator('form button').click()
+  await third.locator('#content form button').click()
   await count(third, 7)
   await third.locator('#dialog').waitFor({ state: 'hidden' })
   assert.equal(await third.locator('#share').getAttribute('data-route'), 'relay')

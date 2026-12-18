@@ -55,6 +55,7 @@ try {
   )
   await count(p, 11)
   const merged = await exported(p)
+  assert.equal(merged.records.filter((r) => r.kind === 'section').length, 2)
   assert.equal(new Set(merged.items.map((e) => e.id)).size, 11)
   await upload(p, 'bad.xml', '<!DOCTYPE x><mxGraphModel/>')
   await p.getByText('XML mit Dokumenttyp', { exact: false }).waitFor()

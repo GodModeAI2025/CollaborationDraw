@@ -1,4 +1,12 @@
 import { samples, labelBox } from './path.js'
+import {
+  attributes,
+  extended,
+  recordsOf,
+  validateStructure,
+  remapRecords,
+  validId as idOK,
+} from './structure.js'
 export const uid = () => crypto.randomUUID()
 export const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
 export const pathTypes = ['pen', 'arrow', 'line']
@@ -151,7 +159,6 @@ export function resize(e, box) {
   if (e.type === 'text') o.size = clamp((e.size * o.h) / (e.h || 1), 6, 240)
   return o
 }
-const idOK = (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id)
 const num = (n, backup, min = -1e6, max = 1e6) => (Number.isFinite(n) ? clamp(n, min, max) : backup)
 export function element(o) {
   if (!o || !shapes.includes(o.type)) throw Error('Unbekannter Objekttyp')
@@ -192,9 +199,10 @@ export function element(o) {
     e.src = o.src
   }
   if (e.type === 'illustration') e.art = String(o.art).slice(0, 24)
+  attributes(o, e)
   return e
 }
-export function project(title, items = [], sketch = false) {
+export function project(title, items = [], sketch = false, records = []) {
   if (!Array.isArray(items) || items.length > MAX_ITEMS)
     throw Error('Maximal 3.000 Objekte pro Board')
   const board = {
@@ -209,13 +217,25 @@ export function project(title, items = [], sketch = false) {
   }
   if (new Set(board.items.map((e) => e.id)).size !== items.length)
     throw Error('Doppelte Objektkennung')
+  const rows = recordsOf(records)
+  if (rows.length || board.items.some(extended)) {
+    validateStructure(board.items, rows)
+    board.version = 2
+    // Canonical record order also makes deletion and undo round-trip exactly.
+    if (rows.length) board.records = rows.sort((a, b) => (a.id < b.id ? -1 : 1))
+  }
   if (new Blob([JSON.stringify(board)]).size > MAX_BYTES)
     throw Error('Projekt zu groß (maximal 8 MB)')
   return board
 }
 export function copy(items, dx, dy) {
-  const ids = new Map(items.map((e) => [e.id, uid()]))
-  return items.map((e) =>
+  return copyGraph(items, [], dx, dy).items
+}
+export function copyGraph(items, records = [], dx = 0, dy = 0) {
+  const ids = new Map([...items, ...records].map((e) => [e.id, uid()]))
+  const groups = new Map()
+  for (const item of items) if (item.group && !groups.has(item.group)) groups.set(item.group, uid())
+  const next = items.map((e) =>
     element({
       ...e,
       id: ids.get(e.id),
@@ -223,8 +243,41 @@ export function copy(items, dx, dy) {
       y: e.y + dy,
       from: ids.get(e.from),
       to: ids.get(e.to),
+      group: groups.get(e.group),
+      layer: ids.get(e.layer),
     }),
   )
+  return { items: next, records: remapRecords(records, ids, dx, dy) }
+}
+export function aligned(items, how) {
+  const result = new Map(),
+    groups = new Map()
+  for (const item of items) {
+    const key = item.group || item.id
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(item)
+  }
+  const blocks = [...groups.values()].map((parts) => ({ parts, ...bounds(parts) }))
+  const all = bounds(items)
+  const vertical = ['top', 'middle', 'bottom', 'spaceY'].includes(how)
+  const axis = vertical ? 'y' : 'x',
+    span = vertical ? 'h' : 'w'
+  const spacing = how === 'spaceX' || how === 'spaceY'
+  const factor = ['right', 'bottom'].includes(how)
+    ? 1
+    : ['center', 'middle'].includes(how)
+      ? 0.5
+      : 0
+  if (spacing) blocks.sort((a, b) => a[axis] - b[axis])
+  let next = all[axis]
+  const gap =
+    (all[span] - blocks.reduce((sum, b) => sum + b[span], 0)) / Math.max(1, blocks.length - 1)
+  for (const block of blocks) {
+    const target = spacing ? next : all[axis] + factor * (all[span] - block[span])
+    for (const e of block.parts) result.set(e.id, { ...e, [axis]: e[axis] + target - block[axis] })
+    next += gap + block[span]
+  }
+  return items.map((e) => result.get(e.id))
 }
 export function visible(items) {
   const map = new Map(items.map((e) => [e.id, e]))

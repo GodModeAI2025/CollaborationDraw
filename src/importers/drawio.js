@@ -43,7 +43,7 @@ function label(s) {
 }
 const number = (n, d = 0) => (Number.isFinite(parseFloat(n)) ? parseFloat(n) : d)
 const attr = (n, k, d) => number(n?.getAttribute(k), d)
-function page(root, warnings) {
+function page(root, warnings, records) {
   if (root.nodeName !== 'mxGraphModel') throw Error('Kein draw.io-Modell gefunden')
   const cells = Array.from(root.querySelectorAll('mxCell'))
   if (cells.length > MAX_ITEMS * 3) throw Error('Zu viele Zellen')
@@ -101,6 +101,22 @@ function page(root, warnings) {
     }
   }
   if (hidden.size) warnings.add('Ausgeblendete Inhalte übersprungen')
+  const layers = new Map()
+  function structure(d) {
+    let parent = data.get(d.parent),
+      group,
+      layer
+    while (parent) {
+      if (parent.s.group) group = ids.get(parent.id)
+      if (parent.parent === '0' && !parent.g && parent.text) {
+        layer = ids.get(parent.id)
+        if (!layers.has(layer))
+          layers.set(layer, { id: layer, kind: 'layer', name: parent.text, order: layers.size + 1 })
+      }
+      parent = data.get(parent.parent)
+    }
+    return { group, layer }
+  }
   function offset(d) {
     let x = 0,
       y = 0,
@@ -140,6 +156,7 @@ function page(root, warnings) {
       warnings.add('Spezialformen vereinfacht')
     const e = element({
       id: ids.get(id),
+      ...structure(d),
       type,
       x,
       y,
@@ -215,6 +232,7 @@ function page(root, warnings) {
         line([p, ...bends, q], {
           type: s.endArrow === 'none' ? 'line' : 'arrow',
           id: ids.get(id),
+          ...structure(d),
           from: a?.id,
           to: b?.id,
           start: !!s.startArrow && s.startArrow !== 'none',
@@ -233,9 +251,10 @@ function page(root, warnings) {
       ),
     )
   }
+  records.push(...layers.values())
   return [...edges, ...items]
 }
-export function drawio(text, warnings) {
+export function drawio(text, warnings, records = []) {
   const doc = parse(text)
   const pages = doc.nodeName === 'mxGraphModel' ? [doc] : [...doc.querySelectorAll('diagram')]
   if (pages.length > 50) throw Error('Maximal 50 Seiten')
@@ -249,8 +268,18 @@ export function drawio(text, warnings) {
       if (total > MAX_BYTES) throw Error('Zu viele entpackte Daten')
       model = parse(xml)
     }
-    const parts = page(model, warnings)
+    const parts = page(model, warnings, records)
     if (!parts.length) continue
+    if (pages.length > 1) {
+      const order = records.filter((r) => r.kind === 'section').length
+      records.push({
+        id: uid(),
+        kind: 'section',
+        name: d.getAttribute('name') || 'Seite ' + (order + 1),
+        order,
+        members: parts.map((e) => e.id),
+      })
+    }
     const a = bounds(all),
       b = bounds(parts)
     if (all.length)

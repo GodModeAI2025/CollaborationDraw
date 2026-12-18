@@ -1,4 +1,5 @@
 import { project, element, MAX_ITEMS } from './board.js'
+import { recordsOf, validId, checkLocks } from './structure.js'
 
 // Each transaction touches only its own objects. Peers replay the host's ordered
 // transactions, then reapply any local changes still awaiting acknowledgement.
@@ -19,9 +20,15 @@ export function normalize(tx) {
           ),
         )
       : undefined
+  const put = recordsOf(tx.put ?? [])
+  const drop = tx.drop ?? []
+  if (!Array.isArray(drop) || drop.length > MAX_ITEMS || !drop.every(validId))
+    throw Error('Ungültige Einträge')
   return {
     set,
     remove,
+    ...(put.length ? { put } : {}),
+    ...(drop.length ? { drop } : {}),
     ...(typeof tx.title === 'string'
       ? { title: tx.title.trim().slice(0, 80) || 'Ohne Titel' }
       : {}),
@@ -30,6 +37,7 @@ export function normalize(tx) {
   }
 }
 export function apply(board, tx) {
+  if (board.version === 2) checkLocks(board, { ...tx, set: tx.set.map(element) })
   const map = new Map(board.items.map((e) => [e.id, e]))
   for (const id of tx.remove) map.delete(id)
   for (const e of tx.set) map.set(e.id, e)
@@ -39,19 +47,27 @@ export function apply(board, tx) {
   for (const [id] of positioned) map.delete(id)
   const items = [...map.values()]
   for (const [item, n] of inserted) if (item) items.splice(n, 0, item)
-  return project(tx.title ?? board.title, items, tx.sketch ?? board.sketch)
+  const records = new Map(board.records?.map((r) => [r.id, r]))
+  for (const id of tx.drop || []) records.delete(id)
+  for (const row of tx.put || []) records.set(row.id, row)
+  return project(tx.title ?? board.title, items, tx.sketch ?? board.sketch, [...records.values()])
 }
 export function inverse(board, tx) {
   const ids = new Set([...tx.remove, ...tx.set.map((e) => e.id)])
   const set = board.items.filter((e) => ids.has(e.id))
   for (const e of set) ids.delete(e.id)
   const deleted = new Set(tx.remove)
+  const newIds = new Set([...(tx.drop || []), ...(tx.put || []).map((r) => r.id)])
+  const put = (board.records || []).filter((r) => newIds.has(r.id))
+  for (const r of put) newIds.delete(r.id)
   const slots = Object.fromEntries(
     board.items.flatMap((e, i) => (deleted.has(e.id) ? [[e.id, i]] : [])),
   )
   return {
     set,
     remove: [...ids],
+    ...(put.length ? { put } : {}),
+    ...(newIds.size ? { drop: [...newIds] } : {}),
     ...('title' in tx ? { title: board.title } : {}),
     ...('sketch' in tx ? { sketch: board.sketch } : {}),
     ...(Object.keys(slots).length ? { slots } : {}),
@@ -62,9 +78,16 @@ export function conditional(board, expected, undo) {
   const now = new Map(board.items.map((e) => [e.id, JSON.stringify(e)]))
   const match = new Set(expected.remove.filter((id) => !now.has(id)))
   for (const e of expected.set) if (now.get(e.id) === JSON.stringify(e)) match.add(e.id)
+  const byId = new Map(board.records?.map((r) => [r.id, JSON.stringify(r)]))
+  const unchanged = new Set((expected.drop || []).filter((id) => !byId.has(id)))
+  for (const r of expected.put || []) if (byId.get(r.id) === JSON.stringify(r)) unchanged.add(r.id)
+  const put = (undo.put || []).filter((r) => unchanged.has(r.id))
+  const drop = (undo.drop || []).filter((id) => unchanged.has(id))
   return {
     set: undo.set.filter((e) => match.has(e.id)),
     remove: undo.remove.filter((id) => match.has(id)),
+    ...(put.length ? { put } : {}),
+    ...(drop.length ? { drop } : {}),
     ...(expected.title === board.title && undo.title ? { title: undo.title } : {}),
     ...(expected.sketch === board.sketch && 'sketch' in undo ? { sketch: undo.sketch } : {}),
     ...(undo.slots

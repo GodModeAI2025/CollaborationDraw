@@ -1,5 +1,8 @@
 import {
   createElement,
+  Layers,
+  MessageSquareText,
+  GalleryVerticalEnd,
   PanelRight,
   LayoutTemplate,
   List,
@@ -51,6 +54,9 @@ import {
   PenTool,
 } from 'lucide'
 const icons = {
+  Layers,
+  MessageSquareText,
+  GalleryVerticalEnd,
   PanelRight,
   LayoutTemplate,
   List,

@@ -92,17 +92,23 @@ export async function same(p, expected) {
   )
 }
 export const saved = (p) =>
-  p.evaluate(() => JSON.parse(localStorage.getItem('collaborationdraw:v1')))
+  p.evaluate(() =>
+    JSON.parse(
+      localStorage.getItem('collaborationdraw:v2') || localStorage.getItem('collaborationdraw:v1'),
+    ),
+  )
 export async function clean(p) {
   await menu(p, 'Neues Board')
   if (await p.locator('#dialog').isVisible()) await p.locator('#confirm').click()
   await count(p, 0)
 }
 export async function settled(p) {
-  await p.waitForFunction(
-    () =>
-      localStorage.getItem('collaborationdraw:v1') &&
-      JSON.parse(localStorage.getItem('collaborationdraw:v1')).items.length ===
-        Number(document.querySelector('#stage').dataset.count),
-  )
+  await p.waitForFunction(() => {
+    const data =
+      localStorage.getItem('collaborationdraw:v2') || localStorage.getItem('collaborationdraw:v1')
+    return (
+      data &&
+      JSON.parse(data).items.length === Number(document.querySelector('#stage').dataset.count)
+    )
+  })
 }

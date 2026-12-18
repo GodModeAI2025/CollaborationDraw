@@ -23,6 +23,7 @@ export class Workshop {
     this.hostCapable = false
     this.revision = 0
     this.lastBeam = new Map()
+    this.messages = []
   }
   get available() {
     return this.room.online && (!this.room.guest || this.hostCapable)
@@ -83,7 +84,7 @@ export class Workshop {
   command(action, data = {}) {
     if (!this.available) return false
     if (this.room.guest) {
-      if (!['vote', 'laser', 'sync'].includes(action)) return false
+      if (!['vote', 'laser', 'sync', 'chat'].includes(action)) return false
       this.send(this.room.host, packet(action, data))
       return true
     }
@@ -93,6 +94,14 @@ export class Workshop {
     if (!this.host || (c && !this.seats.has(c))) return false
     const host = !c
     const action = m.action
+    if (action === 'chat') {
+      const user = host ? this.room.me : this.room.connections.get(c)
+      if (typeof m.text !== 'string' || !m.text.trim() || m.text.length > 600) return false
+      const message = { key: uid(), id: user.id, name: user.name, text: m.text.trim() }
+      this.emit('chat', message)
+      this.addMessage(message)
+      return true
+    }
     if (action === 'sync' && c) {
       this.sync(c)
       return true
@@ -180,8 +189,24 @@ export class Workshop {
     this.notify('clock', this.clock)
     return true
   }
+  addMessage(message) {
+    this.messages.push(message)
+    if (this.messages.length > 80) this.messages.shift()
+    this.notify('chat', message)
+  }
   receive(m) {
     if (!this.available || !this.room.guest) return
+    if (
+      m.action === 'chat' &&
+      nonce(m.key) &&
+      nonce(m.id) &&
+      typeof m.name === 'string' &&
+      typeof m.text === 'string' &&
+      m.text.length <= 600
+    ) {
+      this.addMessage({ key: m.key, id: m.id, name: m.name.slice(0, 24), text: m.text })
+      return
+    }
     if (
       m.action === 'clock' &&
       nonce(m.round) &&

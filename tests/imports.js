@@ -97,6 +97,10 @@ try {
     ['arrow', 'rect', 'diamond', 'rect', 'image'],
   )
   const [edge, a, t] = data.items
+  assert.ok(
+    a.group && a.group === t.group && edge.group === a.group,
+    'Visible draw.io group survives',
+  )
   assert.equal(a.text, 'Plan & Ziel')
   assert.deepEqual([a.x, a.y, a.bold, a.dash], [115, 80, true, true])
   assert.deepEqual(

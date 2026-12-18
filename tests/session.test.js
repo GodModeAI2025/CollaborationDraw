@@ -303,3 +303,65 @@ test('camera and laser packets use validated coordinates and the actual sender',
     r.stop()
   }
 })
+
+test('an older peer can keep drawing but cannot silently flatten a structured board', () => {
+  const r = host()
+  try {
+    const fresh = participant(r)
+    const old = guest(r)
+    const tx = {
+      set: [],
+      remove: [],
+      put: [{ kind: 'layer', id: 'l', name: 'Neue Ebene', order: 1 }],
+    }
+    fresh.receive({ type: 'edit', tx, seq: 7 })
+    assert.equal(fresh.sent.at(-1).type, 'reject')
+    assert.equal(r.events.get().version, 1)
+    old.close()
+    fresh.receive({ type: 'edit', tx, seq: 8 })
+    assert.equal(r.events.get().version, 2)
+    assert.deepEqual(guest(r).sent[0], { type: 'denied', reason: 'version' })
+    assert.equal(participant(r).sent[0].board.records[0].id, 'l')
+  } finally {
+    r.stop()
+  }
+})
+test('chat is transient, bound to the connection and bounded independently of the drawing', () => {
+  const r = host()
+  try {
+    const a = participant(r),
+      b = participant(r)
+    const before = r.events.get()
+    for (const text of ['', 'z'.repeat(601), 'Hallo <i>Team</i>'])
+      a.receive({ type: 'workshop', action: 'chat', name: 'Host', text })
+    assert.equal(packets(b, 'chat').length, 1)
+    assert.equal(packets(b, 'chat')[0].name, 'Gast')
+    assert.equal(packets(b, 'chat')[0].text, 'Hallo <i>Team</i>')
+    assert.deepEqual(r.events.get(), before)
+  } finally {
+    r.stop()
+  }
+  assert.deepEqual(r.workshop.messages, [])
+})
+
+test('a concurrent guest edit to the same item cannot silently revert a newer change', () => {
+  const r = host()
+  try {
+    const c = participant(r)
+    const base = c.sent[0].revision
+    const old = r.events.get().items[0]
+    r.edit({ set: [{ ...old, text: 'Neu' }], remove: [] })
+    c.receive({ type: 'edit', base, seq: 4, tx: { set: [{ ...old, x: 13 }], remove: [] } })
+    assert.equal(c.sent.at(-1).type, 'reject')
+    assert.equal(c.sent.at(-1).reason, 'conflict')
+    c.receive({
+      type: 'edit',
+      base,
+      seq: 5,
+      tx: { set: [{ ...old, id: 'unrelated' }], remove: [] },
+    })
+    assert.equal(c.sent.at(-1).type, 'edit')
+  } finally {
+    r.stop()
+  }
+})

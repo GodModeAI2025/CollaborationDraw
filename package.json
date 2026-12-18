@@ -19,7 +19,7 @@
     "test:preview": "node scripts/test-preview.js",
     "test:reference": "node tests/reference.js",
     "test:join": "node tests/join.js",
-    "test:workspace": "node tests/workshop.js",
+    "test:workspace": "node tests/workshop.js && node tests/structure.js",
     "test:team": "node tests/team.js"
   },
   "dependencies": {

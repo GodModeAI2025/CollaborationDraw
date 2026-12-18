@@ -15,7 +15,7 @@ const types = new Map(
     image: 'image',
   }),
 )
-export function excalidraw(data, warnings) {
+export function excalidraw(data, warnings, records = []) {
   if (!Array.isArray(data.elements)) throw Error('Keine Excalidraw-Elemente gefunden')
   const all = data.elements.filter((e) => e && !e.isDeleted)
   const ids = new Map()
@@ -36,6 +36,7 @@ export function excalidraw(data, warnings) {
     if (e.type === 'text' && e.containerId && containers.has(e.containerId))
       labels.set(e.containerId, e)
   const items = []
+  const groups = new Map()
   for (const e of all) {
     if (e.containerId && labels.get(e.containerId) === e) continue
     const type = types.get(e.type)
@@ -44,8 +45,11 @@ export function excalidraw(data, warnings) {
       continue
     }
     const text = labels.get(e.id) || e
+    const group = Array.isArray(e.groupIds) && e.groupIds.at(-1)
+    if (group && !groups.has(group)) groups.set(group, uid())
     const o = {
       id: ids.get(e.id),
+      group: groups.get(group),
       type,
       x: e.x || 0,
       y: e.y || 0,
@@ -96,5 +100,21 @@ export function excalidraw(data, warnings) {
         warnings.add('Einzelne Verbindung gelöst')
       }
     }
+  const included = new Set(items.map((item) => item.id))
+  const frames = all.filter((e) => e.type === 'frame' && ids.has(e.id))
+  if (frames.length > 300) throw Error('Zu viele Frames')
+  for (const [order, frame] of frames.entries()) {
+    const members = all
+      .filter((e) => e.id === frame.id || e.frameId === frame.id)
+      .map((e) => ids.get(e.id))
+      .filter((id) => included.has(id))
+    records.push({
+      id: uid(),
+      kind: 'section',
+      name: frame.name || 'Frame ' + (order + 1),
+      order,
+      members,
+    })
+  }
   return items
 }

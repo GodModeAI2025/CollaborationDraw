@@ -1,5 +1,6 @@
 import { project, element, bounds, MAX_BYTES } from '../model/board.js'
 import { textBox } from '../model/style.js'
+import { related } from '../model/structure.js'
 import { $ } from './icons.js'
 
 const clipboardType = 'CollaborationDraw/clipboard'
@@ -13,7 +14,11 @@ const ignore = (e) =>
 export function enableClipboard(editor, ingest, invitation) {
   const copy = (e) => {
     if (ignore(e) || !editor.selected.size) return
-    const text = JSON.stringify({ type: clipboardType, items: editor.visibleSelection })
+    const text = JSON.stringify({
+      type: clipboardType,
+      items: editor.visibleSelection,
+      records: related(editor.board, editor.chosen),
+    })
     e.clipboardData.setData('text/plain', text)
     e.preventDefault()
     if (e.type === 'cut') editor.remove()
@@ -51,13 +56,13 @@ export function enableClipboard(editor, ingest, invitation) {
         }
       }
       if (data?.type === clipboardType) {
-        const items = project('Kopie', data.items).items
+        const { items, records } = project('Kopie', data.items, false, data.records)
         const { stage } = editor,
           box = bounds(items)
         const center = stage.point({ x: box.x + box.w / 2, y: box.y + box.h / 2 })
         if (center.x < 0 || center.x > stage.w || center.y < 0 || center.y > stage.h) {
-          editor.insert(items, stage.x - box.x - box.w / 2, stage.y - box.y - box.h / 2)
-        } else editor.insert(items)
+          editor.insert(items, stage.x - box.x - box.w / 2, stage.y - box.y - box.h / 2, records)
+        } else editor.insert(items, 28, 28, records)
         return
       }
       if (['excalidraw', 'excalidraw/clipboard', 'CollaborationDraw'].includes(data?.type)) {

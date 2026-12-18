@@ -440,3 +440,143 @@
     z-index: 1;
   }
 }
+
+#panel .grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+#panel .stack,
+#panel .card {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#panel .card {
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  padding: 10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#panel .card button {
+  font-size: 12px;
+  padding-inline: 6px;
+}
+#panel .card .line {
+  gap: 4px;
+}
+#panel .comment {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  white-space: pre-wrap;
+}
+#panel .comment + .comment {
+  border-left: 3px solid var(--wash);
+  padding-left: 12px;
+}
+#panel .message {
+  overflow-wrap: anywhere;
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: #f7f6fc;
+  font-size: 13px;
+}
+#panel .unread:after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c82768;
+}
+#version {
+  color: #655e7d;
+  font-size: 12px;
+  text-align: center;
+  padding: 0 12px 12px;
+}
+#clockControls .line {
+  margin: 8px 0;
+}
+#clockControls .line input {
+  flex: 1;
+}
+#annotations {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#annotations .frame {
+  position: absolute;
+  outline: 1.5px dashed #6953b5;
+  border-radius: 12px;
+}
+#annotations .frame span,
+#annotations .pin {
+  position: absolute;
+  display: block;
+  color: white;
+  background: #583aba;
+  border-radius: 6px;
+  max-width: 210px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 3px 8px;
+  font-size: 12px;
+  font-weight: 650;
+  top: -23px;
+}
+#annotations .pin {
+  top: 0;
+  width: 23px;
+  height: 23px;
+  line-height: 12px;
+  border-radius: 12px 12px 12px 2px;
+  padding: 3px 0 0;
+  text-align: center;
+  border: 2px solid white;
+}
+#slideshow {
+  position: absolute;
+  bottom: var(--floor);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 14px;
+  background: #262638;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  max-width: 94vw;
+  gap: 4px;
+  z-index: 3;
+}
+#slideshow button:not(:last-child) {
+  font-size: 24px;
+}
+#slideshow button:hover {
+  background: #4b4760;
+}
+#slideTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  max-width: 25vw;
+}
+body:has(#slideshow:not([hidden])) #sample {
+  display: none;
+}
+@media (max-width: 720px), (max-height: 595px) {
+  #slideshow {
+    bottom: calc(var(--floor) + 60px);
+  }
+  #slideTitle {
+    max-width: 46vw;
+  }
+  body:has(#slideshow:not([hidden])) :is(#zoom, #help, #mapBox) {
+    visibility: hidden;
+  }
+}

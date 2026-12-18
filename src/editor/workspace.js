@@ -1,8 +1,10 @@
 import './workspace.css'
 import { $, icon } from './icons.js'
-import { visible, visualBounds, center, clamp } from '../model/board.js'
+import { visualBounds, center, clamp } from '../model/board.js'
 import { WorkshopPanel } from './workshop.js'
 import { templatePanel } from './templates.js'
+import { Structure } from './structure.js'
+import { Discussion } from './discussion.js'
 
 export function node(tag, text, className) {
   const n = document.createElement(tag)
@@ -170,6 +172,8 @@ export class Workspace {
     this.workshop = new WorkshopPanel(this)
     this.updaters.push(objects(this))
     templatePanel(this)
+    this.structure = new Structure(this)
+    this.discussion = new Discussion(this)
     this.active = 'workshop'
     $('workspace').onclick = () => ($('panel').hidden ? this.open() : this.close())
     $('closePanel').onclick = () => this.close()
@@ -204,8 +208,18 @@ export class Workspace {
             return
           }
           this.workshop.follow(false)
+          if (!$('slideshow').hidden) {
+            this.structure.stop()
+            e.preventDefault()
+            return
+          }
         }
         if (e.target.matches('input,textarea,select,[contenteditable=true]')) return
+        if (!$('slideshow').hidden && ['ArrowRight', 'ArrowLeft'].includes(e.key)) {
+          $(e.key === 'ArrowRight' ? 'nextSlide' : 'prevSlide').click()
+          e.preventDefault()
+          return
+        }
         if (e.key.toLowerCase() === 'm') this.toggleMap()
         else if (e.key.toLowerCase() === 'w') $('workspace').click()
         else return
@@ -268,14 +282,28 @@ export class Workspace {
     )
     this.editor.refresh()
   }
+  reset() {
+    this.structure.reset()
+    this.discussion.reset()
+  }
+  message(action, data) {
+    if (action === 'chat') this.discussion.chat(data)
+    else this.workshop.event(action, data)
+  }
   status() {
     this.workshop.update()
+    this.discussion.status()
     if (!$('panel').hidden) for (const update of this.updaters) update(true)
   }
   frame(scene) {
     if (!$('mapBox').hidden) this.transform = overview($('minimap'), scene, this.editor.stage)
     const { board, selected } = this.editor
     const changed = board !== this.lastBoard
+    if (changed) {
+      $('version').hidden = board.version === 1
+      this.discussion.check(board)
+    }
+    this.structure.frame(scene, changed)
     const key = [...selected].join('.')
     this.workshop.frame(changed, key !== this.selection)
     if ((changed || key !== this.selection) && !$('panel').hidden)

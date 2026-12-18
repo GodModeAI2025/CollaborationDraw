@@ -5,7 +5,7 @@ import {
   visible,
   hit,
   resize,
-  copy,
+  copyGraph,
   length,
   bounds,
   isEdge,
@@ -20,6 +20,7 @@ import {
   clamp,
 } from '../model/board.js'
 import { apply, normalize, inverse, conditional } from '../model/changes.js'
+import { related, stack } from '../model/structure.js'
 import { modeFor, stylable, restyle, textBox } from '../model/style.js'
 import { Stage } from '../render/scene.js'
 import { icon, $, tools } from './icons.js'
@@ -46,6 +47,7 @@ export class Editor {
     this.board = board
     this.events = events
     this.selected = new Set()
+    this.hiddenLayers = new Set()
     this.undo = []
     this.redo = []
     this.cursors = new Map()
@@ -127,10 +129,13 @@ export class Editor {
     const present = new Set(board.items.map((e) => e.id))
     for (const id of this.selected) if (!present.has(id)) this.selected.delete(id)
     if (fit) {
+      this.hiddenLayers.clear()
+      this.events.reset?.()
       this.undo = []
       this.redo = []
       this.use('select')
       this.fit()
+      this.home()
     }
     this.refresh()
     this.events.changed(board)
@@ -138,9 +143,27 @@ export class Editor {
   commit(set = [], remove = [], title, stack = this.undo, meta = {}) {
     if (!this.events.allowed()) return false
     try {
-      const tx = normalize({ set, remove, title, sketch: meta.sketch, slots: meta.slots })
-      if (!tx.set.length && !tx.remove.length && !('title' in tx) && !('sketch' in tx)) return false
+      const tx = normalize({
+        set,
+        remove,
+        title,
+        sketch: meta.sketch,
+        slots: meta.slots,
+        put: meta.put,
+        drop: meta.drop,
+      })
+      if (
+        !tx.set.length &&
+        !tx.remove.length &&
+        !tx.put &&
+        !tx.drop &&
+        !('title' in tx) &&
+        !('sketch' in tx)
+      )
+        return false
       const board = apply(this.board, tx)
+      if (this.events.compatible && !this.events.compatible(board))
+        throw Error('Für diese Funktion müssen alle Teilnehmenden den Editor aktualisieren.')
       const record = { tx, inverse: inverse(this.board, tx) }
       if (stack) {
         stack.push(record)
@@ -166,8 +189,29 @@ export class Editor {
       this.events.warn('Diese Änderung wurde bereits überschrieben.')
     this.use('select')
   }
+  update({ set = [], remove = [], title, ...meta }) {
+    return this.commit(set, remove, title, this.undo, meta)
+  }
+  home() {
+    const section = this.board.records?.find((r) => r.kind === 'section' && r.home)
+    if (!section) return
+    const ids = new Set(section.members)
+    const items = this.scene().filter((e) => ids.has(e.id))
+    if (items.length) this.stage.fit(items)
+  }
+  scene(items = this.board.items) {
+    const sorted = stack(items, this.board.records)
+    const hidden = new Set()
+    if (this.hiddenLayers.size)
+      for (const e of sorted) if (this.hiddenLayers.has(e.layer || '')) hidden.add(e.id)
+    this.filter?.(sorted, hidden)
+    const shown = hidden.size
+      ? sorted.filter((e) => !hidden.has(e.id) && !hidden.has(e.from) && !hidden.has(e.to))
+      : sorted
+    return visible(shown)
+  }
   fit() {
-    this.stage.fit(visible(this.board.items))
+    this.stage.fit(this.scene())
     const { x, y, zoom } = this.stage
     this.fitted = { x, y, zoom }
   }
@@ -176,6 +220,8 @@ export class Editor {
   }
   select(items) {
     this.selected = new Set(items.map((e) => e.id))
+    const groups = new Set(items.map((e) => e.group).filter(Boolean))
+    if (groups.size) for (const e of this.scene()) if (groups.has(e.group)) this.selected.add(e.id)
     this.refresh()
   }
   get scope() {
@@ -190,7 +236,7 @@ export class Editor {
       this.refresh()
     } else {
       const changed = (scope === 'Board' ? this.board.items : this.chosen)
-        .filter((e) => stylable(e) && (e.rough !== sketch || e.hand !== sketch))
+        .filter((e) => e.lock !== 'all' && stylable(e) && (e.rough !== sketch || e.hand !== sketch))
         .map((e) => ({ ...e, ...changes }))
       const meta = scope === 'Board' && this.board.sketch !== sketch ? { sketch } : {}
       if (
@@ -229,15 +275,15 @@ export class Editor {
   }
   duplicate() {
     if (!this.chosen.length) return
-    this.insert(this.visibleSelection)
+    this.insert(this.visibleSelection, 28, 28, related(this.board, this.chosen))
   }
-  insert(items, dx = 28, dy = 28) {
-    const set = copy(items, dx, dy)
+  insert(items, dx = 28, dy = 28, records = []) {
+    const { items: set, records: put } = copyGraph(items, records, dx, dy)
     this.use('select')
-    if (this.commit(set)) this.select(set)
+    if (this.update({ set, put })) this.select(set)
   }
   get visibleSelection() {
-    return visible(this.board.items).filter((e) => this.selected.has(e.id))
+    return this.scene().filter((e) => this.selected.has(e.id))
   }
   refresh() {
     if (this.frame) return
@@ -256,7 +302,8 @@ export class Editor {
     }
     for (const e of this.preview) items.set(e.id, e)
     if (this.drag?.erase) for (const id of this.removing(this.drag.erase)) items.delete(id)
-    const scene = visible([...items.values()])
+    const scene = this.scene([...items.values()])
+    this.root.dataset.shown = scene.length
     s.render(scene)
     const overlay = $('overlay')
     overlay.replaceChildren()
@@ -284,7 +331,7 @@ export class Editor {
       overlay.append(r)
     }
     for (const e of scene)
-      if (this.selected.has(e.id)) box(bounds([e]), this.selected.size === 1, e)
+      if (this.selected.has(e.id)) box(bounds([e]), this.selected.size === 1 && !e.lock, e)
     if (this.drag?.type === 'marquee') box(this.drag.box, false)
     $('percent').textContent = Math.round(s.zoom * 100) + ' %'
     $('undo').disabled = !this.undo.length
@@ -292,7 +339,8 @@ export class Editor {
     const chosen = this.chosen,
       e = chosen[0] || this.pen
     $('actions').hidden = !chosen.length
-    $('write').disabled = chosen.length !== 1 || ['pen', 'illustration', 'image'].includes(e.type)
+    $('write').disabled =
+      chosen.length !== 1 || e.lock === 'all' || ['pen', 'illustration', 'image'].includes(e.type)
     $('color').style.backgroundColor =
       e.type === 'text' ? e.ink : e.type === 'note' ? e.fill : e.stroke
     const scope = this.scope
@@ -360,12 +408,18 @@ export class Editor {
     this.refresh()
   }
   at(p, onlyShapes = false) {
-    return visible(this.board.items)
+    return this.scene()
       .reverse()
       .find((e) => (!onlyShapes || !e.points) && hit(e, p, Math.min(18, 6 / this.stage.zoom)))
   }
   editText(e = this.chosen[0], fresh = false) {
-    if (!e || ['image', 'pen', 'illustration'].includes(e.type) || !this.events.allowed()) return
+    if (
+      !e ||
+      e.lock === 'all' ||
+      ['image', 'pen', 'illustration'].includes(e.type) ||
+      !this.events.allowed()
+    )
+      return
     const anchor = isEdge(e)
       ? edgeLabel(visible(this.board.items).find((o) => o.id === e.id) || e)
       : e
@@ -466,7 +520,7 @@ export class Editor {
     const target = this.at(p)
     if (this.tool === 'select') {
       const item = this.selected.size === 1 ? this.visibleSelection[0] : null
-      if (item) {
+      if (item && !item.lock) {
         const b = item
         const edge = isEdge(item)
         const points = edge ? pathPoints(item) : corners.map((_, i) => corner(b, i))
@@ -490,12 +544,20 @@ export class Editor {
       if (target) {
         if (ev.shiftKey && this.selected.has(target.id)) {
           this.selected.delete(target.id)
+          if (target.group)
+            for (const e of this.chosen) if (e.group === target.group) this.selected.delete(e.id)
           this.cancel()
           return
         }
         if (!this.selected.has(target.id)) {
           if (!ev.shiftKey) this.selected.clear()
           this.selected.add(target.id)
+          if (target.group) this.select(this.chosen)
+        }
+        if (this.chosen.some((e) => e.lock)) {
+          this.events.warn('Position gesperrt. Im Arbeitsbereich unter Struktur entsperren.')
+          this.cancel()
+          return
         }
         d.type = 'move'
         d.items = this.chosen
@@ -571,7 +633,7 @@ export class Editor {
         d.box = rect(p, q)
         const b = d.box
         this.select(
-          visible(this.board.items).filter((item) => {
+          this.scene().filter((item) => {
             const e = bounds([item])
             return e.x >= b.x && e.x + e.w <= b.x + b.w && e.y >= b.y && e.y + e.h <= b.y + b.h
           }),
@@ -777,7 +839,7 @@ export class Editor {
         else if (k === 'D') this.duplicate()
         else if (k === 'A') {
           this.use('select')
-          this.select(this.board.items)
+          this.select(this.scene())
         } else if (k === 'S') this.events.save()
         else if (k === 'O') this.events.open()
         else return

@@ -1,5 +1,6 @@
 import './style.css'
 import { project, visible, inks, fills, MAX_BYTES } from './model/board.js'
+import { stack } from './model/structure.js'
 import { hasFill, hasStroke, hasText, stylable } from './model/style.js'
 import { example } from './model/sample.js'
 import { mergeFiles, parseFile } from './importers/index.js'
@@ -12,6 +13,7 @@ import { mount, icon, $ } from './editor/icons.js'
 
 mount()
 const key = 'collaborationdraw:v1',
+  newKey = 'collaborationdraw:v2',
   join = invitation(location.hash)
 let initial = example(innerWidth < 680 && innerHeight > innerWidth),
   sample = true,
@@ -26,10 +28,10 @@ function warn(message) {
 }
 if (!join) {
   try {
-    const saved = localStorage.getItem(key)
+    const saved = localStorage.getItem(newKey) || localStorage.getItem(key)
     if (saved) {
       const data = JSON.parse(saved)
-      initial = project(data.title, data.items, data.sketch)
+      initial = project(data.title, data.items, data.sketch, data.records)
       sample = false
     }
   } catch {
@@ -44,7 +46,9 @@ function saveLocal() {
   saveTimer = null
   if (join || sample) return true
   try {
-    localStorage.setItem(key, JSON.stringify(editor.board))
+    const advanced = editor.board.version === 2
+    localStorage.setItem(advanced ? newKey : key, JSON.stringify(editor.board))
+    if (!advanced && localStorage.getItem(newKey)) localStorage.removeItem(newKey)
     $('status').title = 'Lokal gespeichert'
     $('status').replaceChildren(icon('CloudCheck'))
     $('status').classList.remove('warn')
@@ -67,7 +71,13 @@ function changed() {
 }
 let workspace
 const room = new Room({
-  workshop: (action, data) => workspace?.workshop.event(action, data),
+  workshop: (action, data) => workspace?.message(action, data),
+  rejected: (tx) => {
+    for (const history of [editor.undo, editor.redo]) {
+      const i = history.findIndex((record) => record.tx === tx)
+      if (i >= 0) history.splice(i, 1)
+    }
+  },
   status: () => status(),
   get: () => editor.board,
   set: (board, first) => {
@@ -91,6 +101,8 @@ const locked = () => !!join || room.online || room.state === 'connecting'
 const editor = new Editor(initial, {
   changed,
   frame: (scene) => workspace?.frame(scene),
+  compatible: (board) => room.compatible(board),
+  reset: () => workspace?.reset(),
   beam: (p) => workspace?.workshop.beam(p),
   edit: (tx) => room.edit(tx),
   move: (p, preview) => room.move(p, preview),
@@ -128,9 +140,24 @@ function download(blob, ext) {
 function saveProject() {
   download(new Blob([JSON.stringify(editor.board)], { type: 'application/json' }), 'cdraw')
 }
+function legacy() {
+  modal(
+    'Kopie für Version 1',
+    '<p>Die Kopie enthält alle Ebenen als flache Zeichnung. Gruppen, Sperren, Abschnitte, Diskussionen, Gliederung und weitere Struktur gehen in der Kopie verloren. Das aktuelle Projekt bleibt erhalten.</p><button class="primary wide" id="saveLegacy">Vereinfachte Kopie speichern</button>',
+  )
+  $('saveLegacy').onclick = () => {
+    const { title, items, sketch, records } = editor.board
+    const flat = visible(stack(items, records)).map(({ group, layer, lock, ...item }) => item)
+    download(
+      new Blob([JSON.stringify(project(title, flat, sketch))], { type: 'application/json' }),
+      'v1.cdraw',
+    )
+    close()
+  }
+}
 async function png() {
   try {
-    download(await editor.stage.png(visible(editor.board.items)), 'png')
+    download(await editor.stage.png(editor.scene()), 'png')
   } catch {
     warn('Bildexport fehlgeschlagen. Bitte die eingebetteten Bilder prüfen.')
   }
@@ -167,7 +194,7 @@ function blank() {
   editor.replace(project('Ohne Titel'), true)
 }
 function reset() {
-  if (sample || !editor.board.items.length) blank()
+  if (sample || (!editor.board.items.length && !editor.board.records?.length)) blank()
   else
     confirm(
       'Neues Board',
@@ -199,7 +226,10 @@ async function ingest(files) {
   try {
     const old = editor.board
     const replacingSample = sample
-    const { added, title, sketch, warnings } = await mergeFiles(files, sample ? project('') : old)
+    const { added, records, title, sketch, warnings } = await mergeFiles(
+      files,
+      sample ? project('') : old,
+    )
     if (!added.length) throw Error('Keine Objekte zum Hinzufügen')
     // Applying a guest's own acknowledgement can materialize a new object
     // with identical content while File.text() is still resolving.
@@ -210,13 +240,10 @@ async function ingest(files) {
       throw Error('Das Board hat sich geändert. Bitte erneut importieren.')
     const remove = sample ? old.items.map((e) => e.id) : []
     if (
-      editor.commit(
-        added,
-        remove,
-        title === old.title ? undefined : title,
-        editor.undo,
-        sketch !== old.sketch ? { sketch } : {},
-      )
+      editor.commit(added, remove, title === old.title ? undefined : title, editor.undo, {
+        put: records,
+        ...(sketch !== old.sketch ? { sketch } : {}),
+      })
     ) {
       editor.use('select')
       editor.fit()
@@ -244,7 +271,7 @@ $('load').onchange = async (e) => {
     if (!data.native) throw Error('Zum Hinzufügen einer Zeichnung bitte Importieren verwenden')
     if (locked()) return
     const open = () => editor.replace(data.board, true)
-    if (!editor.board.items.length || sample) open()
+    if ((!editor.board.items.length && !editor.board.records?.length) || sample) open()
     else
       confirm(
         'Projekt öffnen',
@@ -311,6 +338,7 @@ $('project').onclick = () =>
     ['PencilLine', 'Umbenennen', rename],
     ['FolderOpen', 'Projekt öffnen', editor.events.open, locked()],
     ['Save', 'Projekt speichern', saveProject],
+    editor.board.version === 2 && ['Download', 'Kopie für Version 1', legacy],
     ['PanelRight', 'Arbeitsbereich', () => workspace.open()],
     '-',
     ['FileUp', 'Dateien importieren', () => $('files').click()],
@@ -686,6 +714,7 @@ enableClipboard(editor, ingest, (link) => {
   else pasteDialog(link)
 })
 workspace = new Workspace({ editor, room, warn, ingest, download, session, locked, saveProject })
+editor.home()
 status()
 if (join) session()
 else if (location.hash.startsWith('#join')) {

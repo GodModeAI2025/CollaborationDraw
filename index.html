@@ -34,6 +34,7 @@
       <button id="share" class="primary"><i data-i="UserPlus"></i><span>Einladen</span></button>
     </header>
     <main id="stage" tabindex="0" aria-label="Zeichenfläche">
+      <div id="annotations" aria-hidden="true"></div>
       <div id="overlay"></div>
       <div id="cursors"></div>
       <div id="beams" aria-hidden="true"></div>
@@ -81,7 +82,14 @@
       <div id="modes" hidden role="group" aria-label="Arbeitsweise"></div>
       <nav id="sections" aria-label="Bereiche"></nav>
       <div id="pages"></div>
+      <div id="version" hidden>Projektformat 2 · Kompatible Kopie im Projektmenü</div>
     </aside>
+    <div id="slideshow" hidden>
+      <button id="prevSlide" title="Vorheriger Abschnitt">‹</button>
+      <span id="slideTitle" role="status"></span>
+      <button id="nextSlide" title="Nächster Abschnitt">›</button>
+      <button id="stopSlides" title="Präsentation beenden"><i data-i="X"></i></button>
+    </div>
     <div id="roomTools">
       <button id="clockChip" hidden title="Timer"></button>
       <button id="followChip" hidden aria-pressed="false"></button>

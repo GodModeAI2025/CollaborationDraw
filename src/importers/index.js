@@ -1,27 +1,32 @@
 import { drawio } from './drawio.js'
 import { excalidraw } from './excalidraw.js'
 import { embeddedPng, embeddedSvg, raster } from './images.js'
-import { project, MAX_BYTES, bounds, copy, visible } from '../model/board.js'
+import { project, MAX_BYTES, bounds, copyGraph, visible } from '../model/board.js'
 
 export function parseFile(source, name) {
   const text = source.trim(),
     warnings = new Set()
+  const records = []
   if (text.startsWith('{')) {
     const data = JSON.parse(text)
     if (data.type === 'CollaborationDraw') {
-      if (data.version !== 1) throw Error('Unbekannte Projektversion')
+      if (![1, 2].includes(data.version)) throw Error('Unbekannte Projektversion')
       if (!Array.isArray(data.items)) throw Error('Die Projektdatei enthält keine Objektliste')
-      return { native: true, board: project(data.title, data.items, data.sketch), warnings }
+      return {
+        native: true,
+        board: project(data.title, data.items, data.sketch, data.records),
+        warnings,
+      }
     }
     if (data.type && data.type !== 'excalidraw' && data.type !== 'excalidraw/clipboard')
       throw Error('Unbekanntes JSON-Format')
-    return result(excalidraw(data, warnings))
+    return result(excalidraw(data, warnings, records))
   }
-  if (text.startsWith('<')) return result(drawio(text, warnings))
+  if (text.startsWith('<')) return result(drawio(text, warnings, records))
   throw Error('Bitte eine .drawio-, .xml-, .excalidraw- oder .cdraw-Datei wählen')
   function result(items) {
     if (!items.length) throw Error('Keine importierbaren Objekte')
-    return { board: project(name.replace(/\.[^.]+$/, ''), items), warnings }
+    return { board: project(name.replace(/\.[^.]+$/, ''), items, false, records), warnings }
   }
 }
 export async function readDrawing(file) {
@@ -47,6 +52,7 @@ export async function readDrawing(file) {
 }
 export async function mergeFiles(files, current) {
   let added = [],
+    records = [],
     warnings = new Set(),
     title = current.title,
     sketch = current.sketch
@@ -61,9 +67,15 @@ export async function mergeFiles(files, current) {
       title = data.board.title
       if (data.native) sketch = data.board.sketch
     }
-    const next = existing.length ? copy(items, a.x + a.w + 100 - b.x, a.y - b.y) : copy(items, 0, 0)
-    added.push(...next)
-    project(title, [...existing, ...next], sketch)
+    const next = copyGraph(
+      items,
+      data.board.records,
+      existing.length ? a.x + a.w + 100 - b.x : 0,
+      existing.length ? a.y - b.y : 0,
+    )
+    added.push(...next.items)
+    records.push(...next.records)
+    project(title, [...existing, ...next.items], sketch, [...(current.records || []), ...records])
   }
-  return { added, title, sketch, warnings: [...warnings] }
+  return { added, records, title, sketch, warnings: [...warnings] }
 }

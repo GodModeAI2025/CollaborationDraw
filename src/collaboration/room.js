@@ -106,6 +106,16 @@ function pointer(m) {
     preview: m.preview && !m.preview.src ? element(m.preview) : null,
   }
 }
+function touched(tx) {
+  return [
+    ...tx.set.map((e) => e.id),
+    ...tx.remove,
+    ...(tx.put || []).map((r) => '@' + r.id),
+    ...(tx.drop || []).map((id) => '@' + id),
+    ...('title' in tx ? ['$title'] : []),
+    ...('sketch' in tx ? ['$sketch'] : []),
+  ]
+}
 export class Room {
   constructor(events) {
     this.events = events
@@ -115,6 +125,28 @@ export class Room {
     this.pending = []
     this.seq = 0
     this.workshop = new Workshop(this, send)
+    this.revision = 0
+    this.recent = new Map()
+    this.watermark = 0
+  }
+  compatible(board) {
+    if (board.version === 1 || !this.online) return true
+    return this.guest
+      ? this.workshop.hostCapable && this.users.slice(1).every((u) => u.canvas === 2)
+      : this.connections.size === this.workshop.seats.size
+  }
+  publish(m) {
+    m.revision = ++this.revision
+    for (const key of touched(m.tx)) {
+      this.recent.delete(key)
+      this.recent.set(key, { revision: this.revision, id: m.id })
+    }
+    while (this.recent.size > 12000) {
+      const key = this.recent.keys().next().value
+      this.watermark = this.recent.get(key).revision
+      this.recent.delete(key)
+    }
+    this.broadcast(m)
   }
   get guest() {
     return !!this.join
@@ -333,8 +365,15 @@ export class Room {
             return
           }
           clearTimeout(timer)
+          if (m.canvas !== 2 && this.events.get().version > 1) {
+            closed = true
+            send(c, { type: 'denied', reason: 'version' })
+            setTimeout(() => c.close(), 350)
+            return
+          }
           const user = {
             id: token(),
+            ...(m.canvas === 2 ? { canvas: 2 } : {}),
             name: nameOf(m.name),
             route: c.route === 'relay' ? 'relay' : 'direct',
             color: colors.find((color) => !this.users.some((u) => u.color === color)),
@@ -345,6 +384,7 @@ export class Room {
             m.canvas === 2 ? { canvas: 2, ticket: this.workshop.add(c, m.ticket) } : {}
           send(c, {
             type: 'welcome',
+            revision: this.revision,
             ...features,
             me: user,
             users: [this.me, ...this.connections.values()],
@@ -365,13 +405,29 @@ export class Room {
           if (data.length <= 4096) this.workshop.handle(c, m)
         } else if (m.type === 'edit') {
           const tx = normalize(m.tx)
+          if (
+            Number.isSafeInteger(m.base) &&
+            (m.base < this.watermark ||
+              touched(tx).some((key) => {
+                const last = this.recent.get(key)
+                return last && last.id !== id && last.revision > m.base
+              }))
+          ) {
+            send(c, { type: 'reject', reason: 'conflict', seq: m.seq })
+            return
+          }
           try {
-            this.events.set(apply(this.events.get(), tx))
+            const next = apply(this.events.get(), tx)
+            if (!this.compatible(next)) {
+              send(c, { type: 'reject', reason: 'version', seq: m.seq })
+              return
+            }
+            this.events.set(next)
           } catch {
             send(c, { type: 'reject', seq: m.seq })
             return
           }
-          this.broadcast({ type: 'edit', tx, id, seq: m.seq })
+          this.publish({ type: 'edit', tx, id, seq: m.seq })
         } else if (m.type === 'cursor') {
           const p = pointer(m)
           if (!p) return
@@ -418,9 +474,11 @@ export class Room {
         const m = read(data)
         if (m.type === 'denied' && !this.online) {
           this.fail(
-            m.reason === 'full'
-              ? 'Der Raum ist voll. Es können bis zu acht Personen teilnehmen.'
-              : 'Der Einladungslink ist ungültig. Bitte einen neuen Link anfordern.',
+            m.reason === 'version'
+              ? 'Dieses Projekt benötigt eine neuere Editorversion. Bitte aktualisieren.'
+              : m.reason === 'full'
+                ? 'Der Raum ist voll. Es können bis zu acht Personen teilnehmen.'
+                : 'Der Einladungslink ist ungültig. Bitte einen neuen Link anfordern.',
           )
           return
         }
@@ -429,7 +487,9 @@ export class Room {
           this.users = m.users || [this.me]
           this.workshop.hostCapable = m.canvas === 2
           if (this.workshop.hostCapable) this.returning = { room: this.room, ticket: m.ticket }
-          this.canonical = project(m.board.title, m.board.items, m.board.sketch)
+          if (![1, 2].includes(m.board.version)) throw Error('Unbekannte Projektversion')
+          this.revision = m.revision || 0
+          this.canonical = project(m.board.title, m.board.items, m.board.sketch, m.board.records)
           this.update('ready')
           this.events.set(this.canonical, true)
         } else if (this.online) {
@@ -447,11 +507,32 @@ export class Room {
             const p = pointer(m)
             if (p) this.events.cursor(m.id, p)
           } else if (m.type === 'edit' || m.type === 'reject') {
-            if (m.type === 'edit') this.canonical = apply(this.canonical, normalize(m.tx))
-            else this.events.warn('Änderung zu groß. Sie wurde zurückgenommen.')
+            if (m.type === 'edit') {
+              this.canonical = apply(this.canonical, normalize(m.tx))
+              this.revision = m.revision || this.revision
+            } else {
+              this.events.rejected?.(this.pending.find((e) => e.seq === m.seq)?.tx)
+              this.events.warn(
+                m.reason === 'conflict'
+                  ? 'Das Objekt wurde parallel geändert. Bitte prüfe den Stand und wiederhole deine Änderung.'
+                  : m.reason === 'version'
+                    ? 'Alle Teilnehmenden benötigen die aktualisierte Version.'
+                    : 'Änderung gesperrt oder zu groß. Sie wurde zurückgenommen.',
+              )
+            }
             if (m.id === this.me.id || m.type === 'reject')
               this.pending = this.pending.filter((e) => e.seq !== m.seq)
-            this.events.set(this.pending.reduce((b, e) => apply(b, e.tx), this.canonical))
+            // An unconfirmed edit can temporarily conflict with a lock or
+            // removal that the host has just accepted. Await its decision.
+            let shown = this.canonical
+            for (const e of this.pending) {
+              try {
+                shown = apply(shown, e.tx)
+              } catch {
+                /* host acknowledges or rejects */
+              }
+            }
+            this.events.set(shown)
           }
         }
       } catch {
@@ -473,9 +554,10 @@ export class Room {
     if (!this.online) return
     const m = { type: 'edit', id: this.me.id, seq: ++this.seq, tx }
     if (this.guest) {
+      m.base = this.revision
       this.pending.push(m)
       send(this.host, m)
-    } else this.broadcast(m)
+    } else this.publish(m)
   }
   move(p, preview = null) {
     if (!this.online || (!this.guest && !this.connections.size)) return
@@ -503,6 +585,8 @@ export class Room {
     this.host = null
     this.connections.clear()
     this.workshop.reset()
+    this.recent.clear()
+    this.watermark = this.revision = 0
     this.stopPeer()
     this.relayController?.abort()
     for (const c of channels) c?.close()
