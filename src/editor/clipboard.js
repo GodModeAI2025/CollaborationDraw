@@ -22,6 +22,10 @@ export function enableClipboard(editor, ingest, invitation) {
   document.addEventListener('cut', copy)
   document.addEventListener('paste', (e) => {
     if (ignore(e)) return
+    if (editor.drag || editor.pinch || editor.middlePan) {
+      e.preventDefault()
+      return
+    }
     const text = e.clipboardData.getData('text/plain')
     const files = [...e.clipboardData.files]
     if (!text && !files.length) return

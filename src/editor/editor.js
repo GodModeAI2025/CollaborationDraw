@@ -423,6 +423,7 @@ export class Editor {
     return { x: e.clientX - r.left, y: e.clientY - r.top }
   }
   down(ev) {
+    this.middlePan = ev.button === 1 && ev.target !== $('typing')
     if (ev.target === $('typing') || ev.button > 1) return
     if (!$('typing').hidden) {
       $('typing').blur()
@@ -700,10 +701,26 @@ export class Editor {
     }
   }
   bind() {
+    // Middle-button navigation must not additionally paste the Linux primary
+    // selection. Some browsers dispatch paste on release, after pointerup.
+    const preventMiddle = (e) => {
+      if (e.button === 1 && e.target !== $('typing')) e.preventDefault()
+    }
+    this.root.onmousedown = preventMiddle
+    this.root.onmouseup = preventMiddle
+    this.root.onauxclick = preventMiddle
     this.root.onpointerdown = (e) => this.down(e)
     this.root.onpointermove = (e) => this.move(e)
-    this.root.onpointerup = (e) => this.up(e)
+    this.root.onpointerup = (e) => {
+      preventMiddle(e)
+      this.up(e)
+      if (e.button === 1)
+        requestAnimationFrame(() => {
+          if (!this.touches.has(e.pointerId)) this.middlePan = false
+        })
+    }
     this.root.onpointercancel = (e) => {
+      this.middlePan = false
       this.touches.delete(e.pointerId)
       this.pinch = null
       this.cancel()
@@ -726,6 +743,7 @@ export class Editor {
       }
     }
     window.addEventListener('keydown', (e) => {
+      this.middlePan = false
       if ($('dialog').open || e.target.matches('input,textarea')) return
       const mod = e.metaKey || e.ctrlKey,
         k = e.key.toUpperCase()
