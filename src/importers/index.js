@@ -1,3 +1,8 @@
+import { mermaid } from './mermaid.js'
+import { bpmn } from './bpmn.js'
+import { gliffy } from './gliffy.js'
+import { visio } from './visio.js'
+import { createTable } from '../model/tables.js'
 import { mindFile } from './mind.js'
 import { unpack } from './archive.js'
 import { drawio } from './drawio.js'
@@ -10,10 +15,20 @@ export function parseFile(source, name) {
     warnings = new Set()
   const records = []
   const ext = name.split('.').at(-1).toLowerCase()
+  if (ext === 'mmd' || ext === 'mermaid') return result(mermaid(text))
+  if (
+    ext === 'bpmn' ||
+    ext === 'bpmn2' ||
+    (text.startsWith('<') && /<(?:\w+:)?BPMNPlane\b/.test(text))
+  )
+    return result(bpmn(text, warnings))
+  if (ext === 'csv' || ext === 'tsv')
+    return result(createTable(source, ext === 'tsv' ? '\t' : undefined))
   if (['txt', 'md', 'rtf', 'xmind', 'mmap', 'mm'].includes(ext))
     return result(mindFile(['txt', 'md'].includes(ext) ? source : text, ext, warnings))
   if (text.startsWith('{')) {
     const data = JSON.parse(text)
+    if (ext === 'gliffy' || data?.stage?.objects) return result(gliffy(data, warnings))
     if (data.type === 'CollaborationDraw') {
       if (![1, 2].includes(data.version)) throw Error('Unbekannte Projektversion')
       if (!Array.isArray(data.items)) throw Error('Die Projektdatei enthält keine Objektliste')
@@ -36,6 +51,9 @@ export function parseFile(source, name) {
 }
 export async function readDrawing(file) {
   if (file.size > MAX_BYTES) throw Error('Datei ist größer als 8 MB')
+  if (/\.(?:docx?|pptx?|xlsx?|odt|odp|ods|vsd)$/i.test(file.name))
+    throw Error('Bitte als PDF oder Bild speichern. Für Tabellen CSV oder TSV verwenden.')
+  if (/\.vsdx$/i.test(file.name)) return visio(new Uint8Array(await file.arrayBuffer()), file.name)
   const name = file.name.replace(/\.(drawio|excalidraw)\.(png|svg)$/i, '.$2')
   if (/\.(png|jpe?g|gif|webp)$/i.test(name)) {
     const bytes = new Uint8Array(await file.arrayBuffer())

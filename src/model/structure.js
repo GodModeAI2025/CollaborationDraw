@@ -1,3 +1,5 @@
+import { tableAttributes, checkTables } from './tables.js'
+import { directions } from './routing.js'
 import { checkTree } from './tree.js'
 export const validId = (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(id)
 const id = (value) => {
@@ -6,9 +8,38 @@ const id = (value) => {
 }
 const short = (value, limit) => (typeof value === 'string' ? value.trim().slice(0, limit) : '')
 const coord = (value) => (Number.isFinite(value) ? Math.min(1e6, Math.max(-1e6, value)) : 0)
-export const extended = (e) => !!(e.group || e.lock || e.layer || e.topic)
+export const extended = (e) =>
+  !!(
+    e.group ||
+    e.lock ||
+    e.layer ||
+    e.topic ||
+    e.cell ||
+    e.binding ||
+    e.rule ||
+    e.symbol ||
+    e.ortho ||
+    e.exit ||
+    e.entry
+  )
 export function attributes(input, result) {
+  tableAttributes(input, result, id)
   for (const prop of ['group', 'layer']) if (input[prop] != null) result[prop] = id(input[prop])
+  if (input.symbol != null) {
+    if (!['rect', 'ellipse', 'diamond'].includes(result.type)) throw Error('Ungültige Symbolform')
+    result.symbol = id(input.symbol)
+  }
+  if (input.ortho || input.exit || input.entry) {
+    if (!['arrow', 'line'].includes(result.type) || (result.curve && input.ortho))
+      throw Error('Ungültiger Verbinder')
+    if (input.ortho) result.ortho = true
+    for (const key of ['exit', 'entry'])
+      if (input[key]) {
+        if (typeof input[key] !== 'string' || !Object.hasOwn(directions, input[key]))
+          throw Error('Unbekannter Anschluss')
+        result[key] = input[key]
+      }
+  }
   if (input.topic != null) {
     const { parent, link, order } = input.topic
     if (!Number.isSafeInteger(order) || order < 0 || order > 1e8)
@@ -53,6 +84,7 @@ export function recordsOf(values) {
 }
 export function validateStructure(items, records) {
   if (items.some((e) => e.topic)) checkTree(items)
+  checkTables(items)
   const byId = new Map(records.map((r) => [r.id, r]))
   for (const row of records) {
     if (row.kind === 'reply' && byId.get(row.parent)?.kind !== 'thread')
@@ -101,7 +133,22 @@ export function remapRecords(records, ids, dx, dy) {
     return copy
   })
 }
-const placement = ['x', 'y', 'w', 'h', 'angle', 'points', 'from', 'to', 'curve', 'layer', 'group']
+const placement = [
+  'x',
+  'y',
+  'w',
+  'h',
+  'angle',
+  'points',
+  'from',
+  'to',
+  'curve',
+  'exit',
+  'entry',
+  'ortho',
+  'layer',
+  'group',
+]
 const changed = (a, b, keys) => keys.some((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]))
 export function checkLocks(board, tx) {
   const locked = board.items.filter((e) => e.lock)

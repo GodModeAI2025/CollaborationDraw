@@ -123,6 +123,11 @@ try {
   await count(m, 2)
   assert.equal((await project(m)).items[1].stroke, '#2271bb')
   await m.locator('#share').tap()
+  const duplicates = await m.evaluate(() => {
+    const ids = [...document.querySelectorAll('[id]')].map((e) => e.id)
+    return ids.filter((id, i) => ids.indexOf(id) !== i)
+  })
+  assert.deepEqual(duplicates, [], 'Invitation controls must have their own IDs')
   await m.locator('#username').fill('Mira')
   await m.locator('#automatic').uncheck()
   await m.locator('#routeHint').filter({ hasText: 'Nur direkt' }).waitFor()

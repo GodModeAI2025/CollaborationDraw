@@ -116,7 +116,14 @@ export class Stage {
   }
   render(items) {
     const { w, h, x, y, zoom: z, ctx, camera } = this
-    const grid = 22 * z * Math.pow(2, -Math.floor(Math.log2(z)))
+    const base = this.grid || 22
+    const grid =
+      base *
+      z *
+      Math.pow(
+        2,
+        this.grid ? Math.max(0, Math.ceil(Math.log2(10 / (base * z)))) : -Math.floor(Math.log2(z)),
+      )
     this.root.style.backgroundSize = grid + 'px ' + grid + 'px'
     this.root.style.backgroundPosition =
       w / 2 - x * z - grid / 2 + 'px ' + (h / 2 - y * z - grid / 2) + 'px'

@@ -1,4 +1,5 @@
 import rough from 'roughjs/bundled/rough.esm.js'
+import { symbolShape } from './symbols.js'
 import { illustration } from './art.js'
 import { samples, labelBox } from '../model/path.js'
 import { visualBounds, clamp } from '../model/board.js'
@@ -111,7 +112,29 @@ export function paint(ctx, e, image) {
   ctx.strokeStyle = e.stroke
   ctx.lineWidth = e.width || 0.01
   if (e.dash) ctx.setLineDash([6, 6])
-  if (e.points) path(ctx, e)
+  const symbol = e.symbol && symbolShape(e)
+  if (symbol) {
+    if (e.rough) {
+      const r = rough.canvas(ctx.canvas)
+      const opts = {
+        stroke: e.stroke,
+        strokeWidth: e.width,
+        roughness: 1.04,
+        seed: 53,
+        strokeLineDash: e.dash ? [6, 6] : undefined,
+      }
+      r.path(symbol.outline, { ...opts, fillStyle: 'solid', fill: e.fill })
+      if (symbol.details) r.path(symbol.details, opts)
+    } else {
+      const path = new Path2D(symbol.outline)
+      ctx.fill(path)
+      if (e.width) {
+        ctx.stroke(path)
+        if (symbol.details) ctx.stroke(new Path2D(symbol.details))
+      }
+    }
+    text(ctx, e, ...symbol.label)
+  } else if (e.points) path(ctx, e)
   else if (type === 'illustration') illustration(ctx, e.art, w, h)
   else if (type === 'image') {
     if (image?.naturalWidth) ctx.drawImage(image, 0, 0, w, h)

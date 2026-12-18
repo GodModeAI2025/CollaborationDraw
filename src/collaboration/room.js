@@ -108,11 +108,17 @@ function pointer(m) {
 }
 // Separate file version and editing capabilities. A client with layers may
 // still be too old for the topic hierarchy within the same project.
-const model = 3
+const model = 4
 function supported(peer) {
   return peer?.canvas === 2 ? (Number.isSafeInteger(peer.model) ? peer.model : 2) : 1
 }
 function required(board) {
+  if (
+    board.items.some(
+      (e) => e.ortho || e.entry || e.exit || e.symbol || e.binding || e.cell || e.rule,
+    )
+  )
+    return 4
   if (board.items.some((e) => e.topic)) return 3
   return board.version
 }

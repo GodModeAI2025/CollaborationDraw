@@ -41,7 +41,9 @@ export function detachBroken(items, set, remove) {
 }
 export function suggest(items, root) {
   const available = new Map(
-    items.filter((e) => !e.points && !e.topic && !e.group && !e.lock).map((e) => [e.id, e]),
+    items
+      .filter((e) => !e.points && !e.topic && !e.cell && !e.binding && !e.group && !e.lock)
+      .map((e) => [e.id, e]),
   )
   if (!available.has(root)) throw Error('Bitte eine einzelne freie Form als Wurzel auswählen.')
   const neighbors = new Map()

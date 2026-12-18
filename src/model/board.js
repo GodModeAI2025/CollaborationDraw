@@ -1,3 +1,5 @@
+import { tableCopy, computed } from './tables.js'
+import { orthogonal, port } from './routing.js'
 import { samples, labelBox } from './path.js'
 import {
   attributes,
@@ -77,13 +79,18 @@ function anchor(e, t) {
   return [q.x, q.y]
 }
 export function resolve(e, map) {
-  if (!e.points || (!e.from && !e.to)) return e
+  if (!e.points || (!e.from && !e.to && !e.ortho)) return e
   const p = e.points.map(([x, y]) => [e.x + x, e.y + y])
   const a = map.get(e.from),
     b = map.get(e.to)
   const at = (i) => ({ x: p.at(i)[0], y: p.at(i)[1] })
-  if (a) p[0] = anchor(a, p.length === 2 && b ? center(b) : at(1))
-  if (b) p[p.length - 1] = anchor(b, p.length === 2 && a ? center(a) : at(-2))
+  if (e.ortho) return line(orthogonal(e, a, b, p, anchor), { ...e, angle: 0 })
+  if (a)
+    p[0] = e.exit ? port(a, e.exit, anchor) : anchor(a, p.length === 2 && b ? center(b) : at(1))
+  if (b)
+    p[p.length - 1] = e.entry
+      ? port(b, e.entry, anchor)
+      : anchor(b, p.length === 2 && a ? center(a) : at(-2))
   return line(p, e)
 }
 export const isEdge = (e) => e.type === 'arrow' || e.type === 'line'
@@ -124,7 +131,15 @@ export function editPoint(e, index, q, target) {
   return element(
     line(
       points.map((p) => [p.x, p.y]),
-      { ...e, from, to, angle: 0 },
+      {
+        ...e,
+        from,
+        to,
+        angle: 0,
+        ortho: e.ortho && (index === 0 || index === last),
+        exit: index === 0 ? undefined : e.exit,
+        entry: index === last ? undefined : e.entry,
+      },
     ),
   )
 }
@@ -235,9 +250,11 @@ export function copyGraph(items, records = [], dx = 0, dy = 0) {
   const ids = new Map([...items, ...records].map((e) => [e.id, uid()]))
   const groups = new Map()
   for (const item of items) if (item.group && !groups.has(item.group)) groups.set(item.group, uid())
+  const remap = tableCopy(items, ids)
   const next = items.map((e) =>
     element({
       ...e,
+      ...remap(e),
       id: ids.get(e.id),
       x: e.x + dx,
       y: e.y + dy,
@@ -285,6 +302,7 @@ export function aligned(items, how) {
   return items.map((e) => result.get(e.id))
 }
 export function visible(items) {
+  items = computed(items)
   const map = new Map(items.map((e) => [e.id, e]))
   return items.map((e) => resolve(e, map))
 }

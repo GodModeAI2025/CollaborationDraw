@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+ xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+ xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" id="Freigabe" targetNamespace="urn:collaborationdraw:examples">
+ <bpmn:process id="Process" isExecutable="false">
+   <bpmn:startEvent id="Start" name="Start"/>
+   <bpmn:task id="Check" name="Prüfen"/>
+   <bpmn:exclusiveGateway id="Choice" name="OK?"/>
+   <bpmn:endEvent id="Done" name="Fertig"/>
+   <bpmn:endEvent id="Revisit" name="Zurück"/>
+   <bpmn:sequenceFlow id="a" sourceRef="Start" targetRef="Check"/>
+   <bpmn:sequenceFlow id="b" sourceRef="Check" targetRef="Choice"/>
+   <bpmn:sequenceFlow id="c" sourceRef="Choice" targetRef="Done" name="Ja"/>
+   <bpmn:sequenceFlow id="d" sourceRef="Choice" targetRef="Revisit" name="Nein"/>
+ </bpmn:process>
+ <bpmndi:BPMNDiagram id="View">
+  <bpmndi:BPMNPlane id="Plane" bpmnElement="Process">
+   <bpmndi:BPMNShape id="s1" bpmnElement="Start"><dc:Bounds x="0" y="106" width="72" height="72"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNShape id="s2" bpmnElement="Check"><dc:Bounds x="160" y="100" width="150" height="84"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNShape id="s3" bpmnElement="Choice"><dc:Bounds x="390" y="92" width="100" height="100"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNShape id="s4" bpmnElement="Done"><dc:Bounds x="620" y="8" width="84" height="84"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNShape id="s5" bpmnElement="Revisit"><dc:Bounds x="620" y="188" width="84" height="84"/></bpmndi:BPMNShape>
+   <bpmndi:BPMNEdge id="p1" bpmnElement="a"><di:waypoint x="72" y="142"/><di:waypoint x="160" y="142"/></bpmndi:BPMNEdge>
+   <bpmndi:BPMNEdge id="p2" bpmnElement="b"><di:waypoint x="310" y="142"/><di:waypoint x="390" y="142"/></bpmndi:BPMNEdge>
+   <bpmndi:BPMNEdge id="p3" bpmnElement="c"><di:waypoint x="440" y="92"/><di:waypoint x="440" y="50"/><di:waypoint x="620" y="50"/></bpmndi:BPMNEdge>
+   <bpmndi:BPMNEdge id="p4" bpmnElement="d"><di:waypoint x="440" y="192"/><di:waypoint x="440" y="230"/><di:waypoint x="620" y="230"/></bpmndi:BPMNEdge>
+  </bpmndi:BPMNPlane>
+ </bpmndi:BPMNDiagram>
+</bpmn:definitions>

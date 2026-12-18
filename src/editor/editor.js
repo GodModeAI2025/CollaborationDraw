@@ -309,6 +309,7 @@ export class Editor {
     s.render(scene)
     const overlay = $('overlay')
     overlay.replaceChildren()
+    this.diagram?.drawGuides(overlay)
     const box = (e, handles, item) => {
       const p = s.point(e),
         r = document.createElement('div')
@@ -415,6 +416,10 @@ export class Editor {
       .find((e) => (!onlyShapes || !e.points) && hit(e, p, Math.min(18, 6 / this.stage.zoom)))
   }
   editText(e = this.chosen[0], fresh = false) {
+    if (e?.binding || e?.formula) {
+      this.events.warn('Bitte die Datenbindung oder Formel unter Diagramm → Tabellen ändern.')
+      return
+    }
     if (
       !e ||
       e.lock === 'all' ||
@@ -572,6 +577,8 @@ export class Editor {
     } else if (d.type === 'eraser') {
       d.erase = new Set(target ? [target.id] : [])
     } else {
+      if (['rect', 'diamond', 'ellipse', 'note'].includes(d.type))
+        Object.assign(p, this.diagram.point(p, ev))
       d.id = uid()
       d.points = [[p.x, p.y]]
       if (['arrow', 'line'].includes(d.type)) d.from = this.at(p, true)?.id
@@ -618,18 +625,21 @@ export class Editor {
                   [q.x, q.y],
                   [b.x, b.y],
                 ],
-                { ...e, angle: 0 },
+                { ...e, angle: 0, ortho: false },
               ),
             ),
           ]
           d.bend = true
-        } else this.preview = d.items.map((e) => ({ ...e, x: e.x + q.x - p.x, y: e.y + q.y - p.y }))
+        } else {
+          const delta = this.diagram.delta(d, q, ev)
+          this.preview = d.items.map((e) => ({ ...e, x: e.x + delta.x, y: e.y + delta.y }))
+        }
       } else if (type === 'point') {
         this.preview = [editPoint(d.item, d.index, q, this.at(q, true)?.id)]
       } else if (type === 'text') {
         return
       } else if (type === 'resize') {
-        const b = resizeBox(d.start, q, d.item.angle)
+        const b = resizeBox(d.start, this.diagram.point(q, ev), d.item.angle)
         this.preview = [resize(d.item, b)]
       } else if (type === 'marquee') {
         d.box = rect(p, q)
@@ -657,6 +667,7 @@ export class Editor {
             element(
               line(type === 'pen' ? d.points : [...d.points, [q.x, q.y]], {
                 ...style,
+                ...(type === 'pen' ? {} : this.diagram.route()),
                 from: d.from,
                 to: to === d.from ? undefined : to,
                 fill: 'transparent',
@@ -664,6 +675,7 @@ export class Editor {
             ),
           ]
         } else {
+          Object.assign(q, this.diagram.point(q, ev))
           if (ev.shiftKey) q.y = p.y + Math.sign(q.y - p.y || 1) * Math.abs(q.x - p.x)
           this.preview = [this.shape(type, d.id, rect(p, q))]
         }
@@ -734,6 +746,7 @@ export class Editor {
             ...this.strokeStyle(),
             id: d.id,
             type,
+            ...(type === 'pen' ? {} : this.diagram.route()),
             from: d.from,
             ink: this.pen.stroke,
             fill: 'transparent',
@@ -766,8 +779,8 @@ export class Editor {
         const now = current.get(e.id)
         if (!now) return []
         if (type === 'point' || d.bend) {
-          const { x, y, w, h, angle, points, from, to } = e
-          return [{ ...now, x, y, w, h, angle, points, from, to }]
+          const { x, y, w, h, angle, points, from, to, ortho, exit, entry } = e
+          return [{ ...now, x, y, w, h, angle, points, from, to, ortho, exit, entry }]
         }
         return [
           d.item ? resize(now, { x: e.x, y: e.y, w: e.w, h: e.h }) : { ...now, x: e.x, y: e.y },

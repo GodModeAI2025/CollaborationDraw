@@ -4,6 +4,7 @@ import { visualBounds, center, clamp } from '../model/board.js'
 import { WorkshopPanel } from './workshop.js'
 import { templatePanel } from './templates.js'
 import { Structure } from './structure.js'
+import { Diagram } from './diagram.js'
 import { Mind } from './mind.js'
 import { Discussion } from './discussion.js'
 
@@ -180,6 +181,7 @@ export class Workspace {
     this.mode = 'whiteboard'
     this.modePage('whiteboard', 'Whiteboard')
     this.mind = new Mind(this)
+    this.diagram = new Diagram(this)
     $('workspace').onclick = () => ($('panel').hidden ? this.open() : this.close())
     $('closePanel').onclick = () => this.close()
     $('mapBox').onclick = (e) => {
@@ -260,6 +262,7 @@ export class Workspace {
       this.mode = document.body.dataset.mode = id
       $('modeName').textContent = title
       if (id !== 'mindmap') this.mind.reset()
+      this.diagram.settings()
       this.open(id === 'whiteboard' ? 'workshop' : id)
     })
     button.id = 'mode-' + id

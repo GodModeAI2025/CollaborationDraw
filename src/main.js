@@ -148,7 +148,21 @@ function legacy() {
   $('saveLegacy').onclick = () => {
     const { title, items, sketch, records } = editor.board
     const flat = visible(stack(items, records)).map(
-      ({ group, layer, lock, topic, ...item }) => item,
+      ({
+        group,
+        layer,
+        lock,
+        topic,
+        symbol,
+        cell,
+        formula,
+        binding,
+        rule,
+        ortho,
+        exit,
+        entry,
+        ...item
+      }) => item,
     )
     download(
       new Blob([JSON.stringify(project(title, flat, sketch))], { type: 'application/json' }),
@@ -249,6 +263,10 @@ async function ingest(files) {
     ) {
       editor.use('select')
       editor.fit()
+      $('importReport').textContent = [
+        'Letzter Import · ' + added.length + ' Objekte',
+        ...warnings,
+      ].join(' · ')
       warn(
         (added.length === 1 ? '1 Objekt importiert' : added.length + ' Objekte importiert') +
           (warnings.length ? ' · ' + warnings.join(' · ') : ''),

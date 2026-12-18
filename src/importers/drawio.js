@@ -215,12 +215,8 @@ function page(root, warnings, records) {
       continue
     }
     const bends = Array.from(g?.querySelectorAll('Array[as="points"] mxPoint') || [], point)
-    if (
-      !bends.length &&
-      s.edgeStyle?.includes('orthogonal') &&
-      Math.abs(q[1] - p[1]) > 5 &&
-      Math.abs(q[0] - p[0]) > 5
-    ) {
+    const autoRoute = !bends.length && s.curved !== '1' && s.edgeStyle?.includes('orthogonal')
+    if (autoRoute && Math.abs(q[1] - p[1]) > 5 && Math.abs(q[0] - p[0]) > 5) {
       const mx = (p[0] + q[0]) / 2
       bends.push([mx, p[1]], [mx, q[1]])
     }
@@ -243,6 +239,7 @@ function page(root, warnings, records) {
           ink: color(s.fontColor, inks[0]),
           dash: s.dashed === '1',
           curve: s.curved === '1',
+          ortho: autoRoute,
           rough: s.sketch === '1',
           hand: s.sketch === '1',
           opacity: number(s.opacity, 100) / 100,

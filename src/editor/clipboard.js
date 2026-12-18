@@ -77,6 +77,10 @@ export function enableClipboard(editor, ingest, invitation) {
         ])
         return
       }
+      if (editor.diagram?.active && text.includes('\t') && /[\r\n]/.test(value)) {
+        ingest([new File([text], 'Tabelle.tsv')])
+        return
+      }
       if (text.length > 8000) throw Error('Text zu lang (maximal 8.000 Zeichen)')
       const box = textBox(text, editor.pen.size)
       editor.insert(
