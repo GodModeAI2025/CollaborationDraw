@@ -10,6 +10,14 @@ Der [Bericht der fünf Schritte](canvas/UMSETZUNG.md) beschreibt den zusätzlich
 
 Der zusätzliche Netztest `npm run test:team` verbindet einen Host mit einem direkten Gast und einem Gast über das Relay. Er prüft das gemeinsame Projekt nach jedem Funktionsbereich bis zur Sicherung nach der Trennung. `GUEST_BROWSER=webkit` wählt WebKit für das schmale Touchprofil. `node docs/canvas/pruefen.mjs --editor` prüft die sechs Vorlagen. `node docs/canvas/sitzung.mjs` kombiniert sie in einem weiteren Raum mit beiden Ausgangsformaten.
 
+### Prüfung der veröffentlichten Anwendung mit allen drei Ansichten
+
+Der [Pages-Lauf vom 18. Dezember 2026](https://github.com/GodModeAI2025/CollaborationDraw/actions/runs/50344944799) baute [den integrierten Editor](https://github.com/GodModeAI2025/CollaborationDraw/commit/7e2664a277e4a361daa947980a21f5de61522e94). Alle 232 ausgelieferten Dateien stimmten bytegenau mit dem lokal gebauten Stand überein. Das schließt die Startseite unter `/CollaborationDraw/`, den PDF-Worker und das [Teambeispiel](https://godmodeai2025.github.io/CollaborationDraw/examples/sommerfest.cdraw) ein.
+
+- Ein Chromium-Raum mit direktem und vermitteltem Gast bestätigte QR-Code, Zeiger, Änderungen in beiden Richtungen, Stile, Gastimport und Rücknahme. Bei der erweiterten Zusammenarbeit sicherten beide Gäste nach Sitzungsende den gleichen Stand mit 86 Objekten.
+- Bei ausgeschlossener Direktverbindung wechselten Chrome und WebKit mit 74 Objekten in beiden Richtungen in rund 5,4 Sekunden zum Relay. In einem zweiten Durchlauf lud Chrome das öffentliche Sommerfest-Beispiel und WebKit trat in einer schmalen Touchansicht bei. Der Gast konnte über drei Ideen abstimmen, die Bechermenge von 72 auf 96 ändern und die Änderung zurücknehmen. Das PDF hatte drei Seiten. Die Gastkopie enthielt anschließend wieder die ursprünglichen 66 Objekte.
+- Diese Messungen stammen aus isolierten Browserprofilen auf einem Rechner. Eine Abnahme auf physischen Geräten in zwei verschiedenen Netzen bleibt offen.
+
 ### Bisherigen und neuen Editor gemeinsam prüfen
 
 Für diese optionale Prüfung zwei getrennte Vorschauen mit den gebauten Dateien starten. Auf Port 4173 läuft der aktuelle Editor und auf Port 4174 der Ausgangsstand `c69b3d6`. Der Test verwendet zwei temporäre WebRTC-Räume mit Beispieldaten. Beide Versionen übernehmen je einmal die Gastgeberrolle.

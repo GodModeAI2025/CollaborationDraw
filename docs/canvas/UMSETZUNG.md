@@ -79,6 +79,6 @@ Präsenz, ungesicherter Raumchat und unveröffentlichte Ideen gehören zu keinem
 
 ## Was offen bleibt
 
-- Vor einer Freigabe den Wechsel zwischen WLAN und Mobilfunk mit echten Geräten sowie die Bedienung mit Screenreader manuell prüfen. Die automatisierten Tests decken diese Abnahmen nur teilweise ab. Für einen zuverlässigen Dauerbetrieb ist die Verfügbarkeit des externen Test-Relays gesondert zu klären.
+- Den Wechsel zwischen WLAN und Mobilfunk mit echten Geräten sowie die Bedienung mit Screenreader manuell prüfen. Die automatisierten Tests decken diese Abnahmen nur teilweise ab. Für einen zuverlässigen Dauerbetrieb ist die Verfügbarkeit des externen Test-Relays gesondert zu klären.
 - Der [Vorschlag](README.md) stellt Aufgabenkarten, lokalen Versionsverlauf und Medienübertragung zurück. Vollständige Office-Konvertierung, Unternehmensdienste, zentrale Identitätsverwaltung und KI sind eigene Entscheidungen. Die fünf Schritte führen dafür keine Server-, Konto- oder Uploadpflicht ein.
 - Die unterstützten Teilmengen der Fremdformate sind oben beschrieben. Vor dem Austausch die Originaldatei aufbewahren und das Ergebnis im Zielprogramm prüfen. Die vollständige gemeinsame Bearbeitung wird als `.cdraw` gesichert.
