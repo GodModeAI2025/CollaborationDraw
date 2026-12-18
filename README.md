@@ -93,9 +93,10 @@ In einem zweiten Terminal gegen die Vorschau auf Port 4173 ausführen.
 npm run test:browser
 npm run test:live
 npm run test:join
+npm run test:capacity
 ```
 
-Die beiden Sitzungstests verwenden ausschließlich Beispieldaten und öffnen vorübergehende Räume über die öffentlichen Dienste. Mit `BOARD_URL` prüfen die Browsertests einen veröffentlichten Build. Mit `BROWSER=webkit` oder `BROWSER=firefox` lässt sich nach Installation der jeweiligen Playwright-Browser die Engine wechseln. `GUEST_BROWSER` wählt beim Beitrittstest separat den Gastbrowser.
+Die drei Sitzungstests verwenden ausschließlich Beispieldaten und öffnen vorübergehende Räume über die öffentlichen Dienste. Mit `BOARD_URL` prüfen die Browsertests einen veröffentlichten Build. Mit `BROWSER=webkit` oder `BROWSER=firefox` lässt sich nach Installation der jeweiligen Playwright-Browser die Engine wechseln. `GUEST_BROWSER` wählt beim Beitrittstest separat den Gastbrowser. Der optionale Kapazitätstest nutzt immer Chromium und öffnet kurzzeitig neun isolierte Browserprofile auf demselben Gerät.
 
 ## Lizenz
 

@@ -4,7 +4,7 @@ Stand 18. Dezember 2026 · [App](https://godmodeai2025.github.io/CollaborationDr
 
 ## Ergebnis und Reichweite
 
-Der lokale Produktionsbuild wurde mit Playwright in getrennten Profilen geprüft. Die sechs Prüfprogramme für die Oberfläche bestanden in Chromium, Google Chrome, Microsoft Edge, Firefox und WebKit. Drei dieser Browser verwenden dieselbe Chromium-Technik. Die Tests für die Oberfläche verwenden lokale Testdaten. Die zwei separaten Sitzungstests verwenden vorübergehende Räume mit Beispieldaten.
+Der lokale Produktionsbuild wurde mit Playwright in getrennten Profilen geprüft. Die sechs Prüfprogramme für die Oberfläche bestanden in Chromium, Google Chrome, Microsoft Edge, Firefox und WebKit. Drei dieser Browser verwenden dieselbe Chromium-Technik. Die Tests für die Oberfläche verwenden lokale Testdaten. Die drei separaten Sitzungstests verwenden vorübergehende Räume mit Beispieldaten.
 
 | Bereich | Geprüftes Verhalten | Ergebnis |
 |---|---|---|
@@ -24,7 +24,13 @@ Der lokale Produktionsbuild wurde mit Playwright in getrennten Profilen geprüft
 | Einladungen | QR-Code aus dem angezeigten Canvas zurückgelesen und mit dem vollständigen Link verglichen. Kopieren und verweigerter Zugriff simuliert. Annahme per Link und per Einfügen, Abbruch und Wiederholung | Bestanden |
 | Live-Bearbeitung | Drei isolierte Browserkontexte mit direkter Verbindung und Relay. Gleichzeitige Ergänzungen, Gastimport, Zeiger in beiden Richtungen, gemeinsame Stiländerung, Rücknahme und identische Projektstände | Bestanden |
 | Netzgrenzen | Direktverbindung technisch ausgeschlossen. Automatischer Wechsel auf das echte Relay mit 74 Objekten, Gegenprobe über direktes WebRTC und Test ohne WebRTC auf beiden Seiten | Bestanden unter Testbedingungen |
-| Störungen | Fehlerhafter und abgelaufener Link, falscher Zugangswert, Gast schließt den Tab, Host beendet die Sitzung, letzten Stand sichern und danach offline lokal arbeiten | Bestanden. Das Platzlimit wurde mit simulierten Kanälen geprüft. |
+| Volle Sitzung | Acht getrennte Chromium-Profile auf einem Rechner, sieben direkte WebRTC-Verbindungen, acht Farben und gleichzeitiges Zeichnen. Beim neunten Beitrittsversuch erschien die Meldung über den vollen Raum. Nach Schließen eines Gast-Tabs konnte die wartende Person beitreten. | Bestanden. Alle acht heruntergeladenen Projekte waren inhaltlich identisch. |
+| Wiederbeitritt | WebRTC-Verbindung eines Gastes gezielt getrennt, letzten Stand gesichert und am Host weitergezeichnet. Über „Erneut versuchen“ kam der Gast zurück und erhielt die neue Änderung. | Bestanden. Die Kopie entsprach dem Stand vor der Trennung. |
+| Störungen | Fehlerhafter und abgelaufener Link, falscher Zugangswert, Gast schließt den Tab, Host beendet die Sitzung, letzten Stand sichern und danach offline lokal arbeiten | Bestanden. Beim Beenden der vollen Sitzung erhielten alle sieben Gäste eine Meldung. |
+
+## Gegenprüfung auf GitHub Pages
+
+Am 18. Dezember wurden [die öffentliche Seite](https://godmodeai2025.github.io/CollaborationDraw/) und der [lokal gebaute Editor](https://github.com/GodModeAI2025/CollaborationDraw/commit/c6a22183602955fddad99a0963143a838131e851) verglichen. Alle 15 ausgelieferten Dateien stimmten bytegenau überein. Die sechs Oberflächenprüfungen in Chromium, der Abgleich der Originalformate und eine Live-Sitzung mit direktem und vermitteltem Gast bestanden auch auf der öffentlichen Seite. In einem weiteren Durchlauf war die direkte Verbindung absichtlich ausgeschlossen. Von Chrome zu WebKit mit mobiler Ansicht dauerte der automatische Beitritt einschließlich der Übernahme von 74 Objekten rund 5,6 Sekunden. Das ist eine Einzelmessung im Testnetz.
 
 ## Abgleich mit den Originalformaten
 
@@ -53,9 +59,10 @@ Für die Sitzungstests eine Vorschau mit `npm run preview` starten. In einem zwe
 ```sh
 npm run test:live
 npm run test:join
+npm run test:capacity
 ```
 
-`BOARD_URL` wählt eine andere Testseite. Mit `GUEST_BROWSER` kann der Gast beim Beitrittstest separat gewählt werden. `JOIN_SMOKE=1` beschränkt diesen Test auf den Beitritt bei ausgeschlossener Direktverbindung, Änderungen, lokale Sicherung und Verlassen.
+Der optionale Kapazitätstest öffnet bis zu neun isolierte Chromium-Profile und verwendet die 2D-Darstellung, um die Grafiklast zu begrenzen. `BOARD_URL` wählt eine andere Testseite. Mit `GUEST_BROWSER` kann der Gast beim Beitrittstest separat gewählt werden. `JOIN_SMOKE=1` beschränkt diesen Test auf den Beitritt bei ausgeschlossener Direktverbindung, Änderungen, lokale Sicherung und Verlassen.
 
 Der optionale Test `REFERENCE_DIR=/pfad/zur/probe npm run test:reference` liest aus diesem Verzeichnis die beiden draw.io-Exporte `ablauf.drawio.png` und `ablauf.drawio.svg`, die Excalidraw-Datei `scene.excalidraw` sowie `test_embedded_v1` und `smiley_embedded_v2` jeweils als PNG und SVG. Die Dateien werden nur im lokalen Prüfprofil geöffnet.
 

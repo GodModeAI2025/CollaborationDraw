@@ -6,6 +6,8 @@ Die Stärke von CollaborationDraw ist der gemeinsame Arbeitsablauf. Ein Team kan
 
 ## Was wird verglichen?
 
+Von 30 Aufgabenbereichen deckt CollaborationDraw 4 im beschriebenen Umfang ab, 20 teilweise und 6 bisher gar nicht. Die Bereiche sind unterschiedlich groß. Ein fehlender Rückexport kann für ein Team wichtiger sein als mehrere verfügbare Zeichenwerkzeuge zusammen.
+
 - Bei **draw.io** unterscheiden sich der [veröffentlichte Quellcode](https://github.com/jgraph/drawio#scope) und die [angebotenen Integrationen](https://www.drawio.com/docs/features/). Die Online-Zusammenarbeit hängt unter anderem vom Speicheranbieter ab.
 - **Excalidraw** hat einen [einbettbaren Editor und eine eigene Web-App](https://github.com/excalidraw/excalidraw#features). Funktionen des kostenpflichtigen [Excalidraw+](https://plus.excalidraw.com/pricing) sind separat markiert.
 - **CollaborationDraw** verwendet zwei eigene Importer und ein gemeinsames Objektmodell. „Teilweise“ weist auf eine konkrete Einschränkung hin. „Fehlt“ bezieht sich auf den geprüften Funktionsumfang von CollaborationDraw. Die Vergleichsspalten nennen relevante Funktionen der beiden Vorbilder. Sie beruhen auf deren Dokumentation. Getestet wurde CollaborationDraw.
