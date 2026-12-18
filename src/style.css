@@ -382,6 +382,11 @@ header .brand + .sep {
 #menu h4 {
   margin: 8px 6px 2px;
 }
+.paletteTitle {
+  margin: 4px 6px 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
 hr {
   border: none;
   border-top: 1px solid var(--edge);
@@ -581,6 +586,13 @@ dialog .foot {
     left: 92px;
   }
 }
+@media (min-width: 721px) and (max-width: 885px) and (max-height: 760px) {
+  #style {
+    left: auto;
+    right: var(--pad);
+    transform: none;
+  }
+}
 @media (max-width: 720px), (max-height: 595px) {
   :root {
     --pad: 10px;
@@ -756,5 +768,136 @@ dialog .foot {
   }
   #sample {
     right: 10px;
+  }
+}
+#share.failed {
+  background: #a43754;
+}
+#content .choice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  cursor: pointer;
+  margin: 14px 0 4px;
+}
+#content .choice input {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+#content .choice small,
+#members small {
+  background: var(--wash);
+  color: #6443c3;
+  padding: 3px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 650;
+}
+#content .choice + p {
+  margin: 4px 0 12px 27px;
+  font-size: 13px;
+}
+#content [role='alert'] {
+  color: #972849;
+  background: #fff0f3;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+#content .wide + .wide,
+#content form + .wide {
+  margin-top: 7px;
+}
+#content .foot {
+  font-size: 13px;
+  line-height: 1.45;
+}
+#members {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 7px;
+}
+#members > span {
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  font-size: 13px;
+}
+#members small {
+  margin-left: auto;
+}
+#members .avatar {
+  width: 30px;
+  height: 30px;
+}
+#qr {
+  width: min(224px, 100%);
+  height: auto;
+}
+.statusline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.spinner {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 3px solid var(--wash);
+  border-top-color: var(--accent);
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+#scope {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 6px 0 7px;
+  letter-spacing: -0.1px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #65617d;
+  padding-right: 11px;
+  border-right: 1px solid var(--edge);
+  height: 21px;
+}
+#style .withtext[aria-pressed='mixed'] {
+  color: #575369;
+}
+#style .withtext[aria-pressed='mixed'] svg {
+  color: #7854d5;
+}
+@media (max-width: 720px), (max-height: 595px) {
+  #scope {
+    padding-right: 7px;
+    margin: 0 3px 0 4px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 455px) {
+  #style:has(#actions:not([hidden])) #scope {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  #style:not(:has(#actions:not([hidden]))) button.withtext svg {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  #style #scope {
+    display: none;
   }
 }

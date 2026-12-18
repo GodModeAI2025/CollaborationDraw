@@ -1,2 +1,9 @@
 import { defineConfig } from 'vite'
-export default defineConfig({ base: './', build: { chunkSizeWarningLimit: 850 } })
+import wasm from 'vite-plugin-wasm'
+
+export default defineConfig({
+  base: './',
+  plugins: [wasm()],
+  optimizeDeps: { exclude: ['@daviroo/iroh-web'] },
+  build: { chunkSizeWarningLimit: 850 },
+})

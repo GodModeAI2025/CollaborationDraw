@@ -13,6 +13,7 @@ import {
   clamp,
 } from '../model/board.js'
 import { apply, normalize, inverse, conditional } from '../model/changes.js'
+import { modeFor, stylable, restyle, textBox } from '../model/style.js'
 import { Stage } from '../render/scene.js'
 import { icon, $, tools } from './icons.js'
 
@@ -44,11 +45,12 @@ export class Editor {
     this.touches = new Map()
     this.pen = {
       stroke: inks[0],
+      ink: inks[0],
       fill: 'transparent',
       size: 22,
       width: 2.4,
-      rough: false,
-      hand: false,
+      rough: board.sketch,
+      hand: board.sketch,
     }
     this.root = $('stage')
     this.stage = new Stage(this.root, () => this.refresh())
@@ -105,7 +107,12 @@ export class Editor {
     this.refresh()
   }
   replace(board, fit = false) {
+    if (fit || this.board.sketch !== board.sketch) {
+      Object.assign(this.pen, { rough: board.sketch, hand: board.sketch })
+    }
     this.board = board
+    const present = new Set(board.items.map((e) => e.id))
+    for (const id of this.selected) if (!present.has(id)) this.selected.delete(id)
     if (fit) {
       this.undo = []
       this.redo = []
@@ -115,18 +122,18 @@ export class Editor {
     this.refresh()
     this.events.changed(board)
   }
-  commit(set = [], remove = [], title, stack = this.undo) {
+  commit(set = [], remove = [], title, stack = this.undo, meta = {}) {
     if (!this.events.allowed()) return false
     try {
-      const tx = normalize({ set, remove, title })
-      if (!tx.set.length && !tx.remove.length && !('title' in tx)) return false
+      const tx = normalize({ set, remove, title, sketch: meta.sketch, slots: meta.slots })
+      if (!tx.set.length && !tx.remove.length && !('title' in tx) && !('sketch' in tx)) return false
       const board = apply(this.board, tx)
       const record = { tx, inverse: inverse(this.board, tx) }
       if (stack) {
         stack.push(record)
         if (stack.length > 75) stack.shift()
       }
-      if (stack === this.undo) this.redo = []
+      if (stack === this.undo && !meta.history) this.redo = []
       this.replace(board)
       this.events.edit(tx)
       return true
@@ -141,8 +148,8 @@ export class Editor {
     const record = from.pop()
     if (!record) return
     const tx = conditional(this.board, record.tx, record.inverse)
-    if (this.commit(tx.set, tx.remove, tx.title, null)) to.push({ tx, inverse: record.tx })
-    else this.events.warn('Diese Änderung wurde bereits überschrieben.')
+    if (!this.commit(tx.set, tx.remove, tx.title, to, { ...tx, history: true }))
+      this.events.warn('Diese Änderung wurde bereits überschrieben.')
     this.use('select')
   }
   fit() {
@@ -155,9 +162,42 @@ export class Editor {
     this.selected = new Set(items.map((e) => e.id))
     this.refresh()
   }
+  get scope() {
+    if (this.selected.size) return 'Auswahl'
+    return ['select', 'pan', 'eraser'].includes(this.tool) ? 'Board' : 'Neu'
+  }
+  mode(sketch) {
+    const scope = this.scope
+    const changes = { rough: sketch, hand: sketch }
+    if (scope === 'Neu') {
+      Object.assign(this.pen, changes)
+      this.refresh()
+    } else {
+      const changed = (scope === 'Board' ? this.board.items : this.chosen)
+        .filter((e) => stylable(e) && (e.rough !== sketch || e.hand !== sketch))
+        .map((e) => ({ ...e, ...changes }))
+      const meta = scope === 'Board' && this.board.sketch !== sketch ? { sketch } : {}
+      if (
+        (changed.length || 'sketch' in meta) &&
+        !this.commit(changed, [], undefined, this.undo, meta)
+      )
+        return
+      if (scope === 'Board') Object.assign(this.pen, changes)
+      this.refresh()
+    }
+    this.events.warn(
+      (scope === 'Neu' ? 'Neue Objekte' : scope) + ' · ' + (sketch ? 'Skizze' : 'Präzise'),
+    )
+  }
   style(values) {
-    if (this.chosen.length) this.commit(this.chosen.map((e) => ({ ...e, ...values })))
-    else Object.assign(this.pen, values)
+    if (this.selected.size) {
+      const changed = []
+      for (const e of this.chosen) {
+        const updated = restyle(e, values)
+        if (JSON.stringify(e) !== JSON.stringify(updated)) changed.push(updated)
+      }
+      if (changed.length) this.commit(changed)
+    } else Object.assign(this.pen, values)
     this.refresh()
   }
   remove(ids = this.selected) {
@@ -223,8 +263,31 @@ export class Editor {
     $('write').disabled = chosen.length !== 1 || ['pen', 'illustration', 'image'].includes(e.type)
     $('color').style.backgroundColor =
       e.type === 'text' ? e.ink : e.type === 'note' ? e.fill : e.stroke
-    $('sketch').classList.toggle('active', e.rough)
-    $('precise').classList.toggle('active', !e.rough)
+    const scope = this.scope
+    const styledItems = scope === 'Board' ? this.board.items : chosen
+    const mode = modeFor(styledItems, this.pen)
+    const disabled = chosen.length > 0 && !chosen.some(stylable)
+    $('scope').textContent = scope
+    $('scope').title =
+      scope === 'Board'
+        ? 'Alle Objekte und neue Formen'
+        : scope === 'Neu'
+          ? 'Nur neue Objekte'
+          : 'Nur ausgewählte Objekte'
+    $('palette').disabled = disabled
+    for (const [id, value, label] of [
+      ['sketch', true, 'Skizze'],
+      ['precise', false, 'Präzise'],
+    ]) {
+      const b = $(id)
+      b.disabled = disabled
+      b.classList.toggle('active', !disabled && mode === value)
+      b.setAttribute(
+        'aria-pressed',
+        mode === 'mixed' ? 'mixed' : String(!disabled && mode === value),
+      )
+      b.title = label + ' · ' + $('scope').title + (disabled ? ' · Bild bleibt unverändert' : '')
+    }
     $('title').textContent = this.board.title
     document.title = this.board.title + ' · CollaborationDraw'
     this.root.dataset.count = this.board.items.length
@@ -305,14 +368,11 @@ export class Editor {
       if (!latest) return
       const updated = { ...latest, text: a.value }
       if (e.type === 'text') {
-        updated.w = Math.max(
-          60,
-          Math.min(
-            1100,
-            Math.max(...a.value.split('\n').map((l) => l.length)) * e.size * 0.57 + 10,
-          ),
-        )
-        updated.h = Math.max(e.size * 1.35, a.value.split('\n').length * e.size * 1.35)
+        if (!a.value.trim()) {
+          if (!fresh) this.remove([e.id])
+          return
+        }
+        Object.assign(updated, textBox(a.value, latest.size))
       }
       if (this.commit([updated])) this.select([updated])
     }
@@ -489,7 +549,7 @@ export class Editor {
       radius: type === 'rect' ? 10 : 0,
       ink: this.pen.stroke,
       fill: note && this.pen.fill === 'transparent' ? '#ffed9f' : this.pen.fill,
-      hand: note || this.pen.hand,
+      hand: this.pen.hand,
     })
   }
   up(ev) {
@@ -611,7 +671,7 @@ export class Editor {
     $('duplicate').onclick = () => this.duplicate()
     $('delete').onclick = () => this.remove()
     $('write').onclick = () => this.editText()
-    $('precise').onclick = () => this.style({ rough: false, hand: false })
-    $('sketch').onclick = () => this.style({ rough: true, hand: true })
+    $('precise').onclick = () => this.mode(false)
+    $('sketch').onclick = () => this.mode(true)
   }
 }

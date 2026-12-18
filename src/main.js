@@ -1,8 +1,10 @@
 import './style.css'
 import { project, visible, inks, fills, MAX_BYTES } from './model/board.js'
+import { hasFill, hasStroke, hasText, stylable } from './model/style.js'
 import { example } from './model/sample.js'
 import { mergeFiles, parseFile } from './importers/index.js'
-import { Room, invitation } from './collaboration/room.js'
+import { Room } from './collaboration/room.js'
+import { invitation, inviteHash, pastedInvite } from './collaboration/invitation.js'
 import { Editor } from './editor/editor.js'
 import { mount, icon, $ } from './editor/icons.js'
 
@@ -25,7 +27,7 @@ if (!join) {
     const saved = localStorage.getItem(key)
     if (saved) {
       const data = JSON.parse(saved)
-      initial = project(data.title, data.items)
+      initial = project(data.title, data.items, data.sketch)
       sample = false
     }
   } catch {
@@ -38,17 +40,19 @@ if (!join) {
 function saveLocal() {
   clearTimeout(saveTimer)
   saveTimer = null
-  if (join || sample) return
+  if (join || sample) return true
   try {
     localStorage.setItem(key, JSON.stringify(editor.board))
     $('status').title = 'Lokal gespeichert'
     $('status').replaceChildren(icon('CloudCheck'))
     $('status').classList.remove('warn')
+    return true
   } catch {
     $('status').title = 'Bitte Projektdatei speichern'
     $('status').replaceChildren(icon('CloudOff'))
     $('status').classList.add('warn')
     warn('Lokaler Speicher nicht verfügbar oder voll. Bitte als Datei sichern.')
+    return false
   }
 }
 function changed() {
@@ -66,6 +70,10 @@ const room = new Room({
     const empty = !editor.board.items.length
     editor.replace(board, first)
     if (empty && board.items.length) editor.fit()
+    if (first) {
+      if (sessionDialog) close()
+      warn('Verbunden · ' + (room.usingRelay ? 'Verschlüsseltes Relay' : 'WebRTC direkt'))
+    }
   },
   cursor: (id, m) =>
     editor.cursor(
@@ -92,7 +100,7 @@ const editor = new Editor(initial, {
 $('sample').hidden = !sample
 window.addEventListener('pagehide', () => {
   if (saveTimer) saveLocal()
-  if (room.peer) room.stop()
+  if (room.online || room.state === 'connecting') room.stop(false)
 })
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && saveTimer) saveLocal()
@@ -101,7 +109,7 @@ document.addEventListener('visibilitychange', () => {
 function download(blob, ext) {
   const a = document.createElement('a'),
     url = URL.createObjectURL(blob)
-  a.download = editor.board.title.replace(/[^\p{L}\d _-]/gu, '_') + '.' + ext
+  a.download = editor.board.title.normalize('NFC').replace(/[^\p{L}\p{M}\d _-]/gu, '_') + '.' + ext
   a.href = url
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 20000)
@@ -289,8 +297,17 @@ $('export').onclick = () =>
     ['FileImage', 'PNG exportieren', png],
   ])
 $('palette').onclick = () => {
-  const el = editor.chosen[0] || editor.pen
+  const chosen = editor.chosen.filter(stylable)
+  const targets = chosen.length ? chosen : [editor.pen]
+  const strokes = targets.filter(hasStroke),
+    text = targets.filter(hasText),
+    filled = targets.filter(hasFill)
+  const dashed = strokes.length && strokes.every((e) => e.dash)
   const div = document.createElement('div')
+  const caption = document.createElement('p')
+  caption.textContent = chosen.length ? 'Stil der Auswahl' : 'Stil für neue Objekte'
+  caption.className = 'paletteTitle'
+  div.append(caption)
   function group(label, choices) {
     const h = document.createElement('h4'),
       row = document.createElement('div')
@@ -315,29 +332,42 @@ $('palette').onclick = () => {
     }
     div.append(h, row)
   }
-  group(
-    'Linie und Text',
-    inks.map((c) => [c, { stroke: c, ink: c }, c === el.stroke, c]),
-  )
-  group(
-    'Füllung',
-    fills.map((c) => [c, { fill: c }, c === el.fill, c]),
-  )
-  group(
-    'Linienstärke',
-    [1, 2.4, 4, 7].map((n, i) => [
-      ['Fein', 'Mittel', 'Dick', 'Fett'][i],
-      { width: n },
-      el.width === n,
-    ]),
-  )
-  group(
-    'Schriftgröße',
-    [14, 18, 22, 32, 48].map((n) => [n, { size: n }, el.size === n]),
-  )
+  if (strokes.length || text.length)
+    group(
+      strokes.length && text.length ? 'Linie und Text' : strokes.length ? 'Linie' : 'Text',
+      inks.map((c) => [
+        c,
+        { stroke: c, ink: c },
+        strokes.every((e) => e.stroke === c) && text.every((e) => e.ink === c),
+        c,
+      ]),
+    )
+  if (filled.length)
+    group(
+      'Füllung',
+      fills.map((c) => [c, { fill: c }, filled.every((e) => e.fill === c), c]),
+    )
+  if (strokes.length)
+    group(
+      'Linienstärke',
+      [1, 2.4, 4, 7].map((n, i) => [
+        ['Fein', 'Mittel', 'Dick', 'Fett'][i],
+        { width: n },
+        strokes.every((e) => e.width === n),
+      ]),
+    )
+  if (text.length)
+    group(
+      'Schriftgröße',
+      [14, 18, 22, 32, 48].map((n) => [n, { size: n }, text.every((e) => e.size === n)]),
+    )
   showMenu($('palette'), [
     div,
-    ['Line', el.dash ? 'Durchgezogen' : 'Gestrichelt', () => editor.style({ dash: !el.dash })],
+    strokes.length && [
+      'Line',
+      dashed ? 'Durchgezogen' : 'Gestrichelt',
+      () => editor.style({ dash: !dashed }),
+    ],
   ])
 }
 function help() {
@@ -373,6 +403,18 @@ function status() {
     room.online ? 'Live-Sitzung' : join ? 'Beitreten' : 'Einladen',
   )
   $('status').hidden = !!join
+  $('share').dataset.route = room.online
+    ? join
+      ? room.me.route || 'direct'
+      : room.endpoint
+        ? 'auto'
+        : 'direct'
+    : room.state
+  $('share').classList.toggle('failed', room.state === 'error')
+  if (room.state === 'error' && !$('dialog').open) {
+    session()
+    return
+  }
   if (sessionDialog && $('dialog').open) session()
   else if (room.note) warn(room.note)
 }
@@ -383,16 +425,29 @@ function session() {
       join ? 'Gemeinsam zeichnen' : 'Zum Board einladen',
       (join
         ? ''
-        : '<canvas id="qr"></canvas><div class="row"><input id="link" aria-label="Einladungslink" readonly><button class="primary" id="copy">Kopieren</button></div><p class="foot">Wer den Link hat, kann das gesamte Board sehen, ändern und speichern. Lass diesen Tab während der Sitzung geöffnet.</p>') +
+        : '<canvas id="qr" aria-label="QR-Code zum Beitreten"></canvas><div class="row"><input id="link" aria-label="Einladungslink" readonly><button class="primary" id="copy">Kopieren</button></div><p class="foot">Wer den Link hat, kann das gesamte Board sehen, ändern und speichern. Lass diesen Tab während der Sitzung geöffnet.</p>') +
         '<div id="members"></div><p id="note" class="foot"></p><button class="wide danger" id="stop">' +
         (join ? 'Sitzung verlassen' : 'Sitzung beenden') +
         '</button>',
       true,
     )
-    $('note').textContent = room.note || 'Bis zu acht Personen einschließlich Gastgeber.'
+    $('note').textContent =
+      room.note ||
+      (join
+        ? room.usingRelay
+          ? 'Verbindung über das verschlüsselte Relay.'
+          : 'Direkte WebRTC-Verbindung.'
+        : (room.endpoint ? 'Automatisch · Relay verfügbar' : 'Nur direkte Verbindungen') +
+          ' · ' +
+          room.users.length +
+          ' von 8 Plätzen')
+    $('members').setAttribute('aria-label', 'Teilnehmende')
     for (const u of room.users) {
       const tag = document.createElement('span')
       tag.append(avatar(u), u.name + (u.id === room.me.id ? ' (du)' : ''))
+      const route = document.createElement('small')
+      route.textContent = u.route === 'relay' ? 'Relay' : u.route === 'direct' ? 'Direkt' : 'Host'
+      tag.append(route)
       $('members').append(tag)
     }
     if (!join) {
@@ -402,7 +457,7 @@ function session() {
       import('qrcode')
         .then(({ default: q }) =>
           q.toCanvas(canvas, url, {
-            margin: 2,
+            margin: 4,
             width: 400,
             errorCorrectionLevel: 'M',
             color: { dark: '#211d37' },
@@ -412,8 +467,9 @@ function session() {
       $('copy').onclick = async () => {
         try {
           await navigator.clipboard.writeText(url)
-          $('copy').textContent = 'Kopiert'
+          if ($('copy')) $('copy').textContent = 'Kopiert'
         } catch {
+          if (!$('link')) return
           $('link').select()
           $('copy').textContent = 'Markiert'
         }
@@ -436,42 +492,127 @@ function session() {
   } else if (room.state === 'connecting') {
     modal(
       'Verbindung wird aufgebaut',
-      '<p>Der Browser verbindet sich über WebRTC …</p><button id="abort" class="secondary wide">Abbrechen</button>',
+      '<div class="statusline" role="status"><i class="spinner"></i><p id="phase"></p></div><button id="abort" class="secondary wide">Abbrechen</button>',
       true,
     )
-    $('abort').onclick = () => {
-      room.stop()
-      session()
-    }
+    $('phase').textContent = room.note
+    $('abort').onclick = () => room.stop()
   } else {
+    const failed = room.state === 'error'
+    const canRelay = join ? !!join.endpoint : true
+    const option = join
+      ? join.relayOnly
+        ? '<p class="foot">Diese Einladung nutzt das verschlüsselte iroh-Relay.</p>'
+        : canRelay
+          ? '<label class="choice"><input id="forceRelay" type="checkbox">Direkt über das Relay beitreten</label>'
+          : '<p class="foot">Nur WebRTC. Bei Problemen bitte den Gastgeber um einen neuen Link im automatischen Modus.</p>'
+      : '<label class="choice"><input id="automatic" type="checkbox" checked>Automatisch verbinden <small>Beta</small></label><p class="foot" id="routeHint"></p>'
     modal(
       join ? 'Board beitreten' : 'Gemeinsam zeichnen',
-      '<p id="note"></p><form><label for="username">Dein Anzeigename</label><input id="username" required maxlength="24" autocomplete="off"><p>' +
+      '<p id="note" role="alert" hidden></p><form><label for="username">Dein Anzeigename</label><input id="username" required maxlength="24" autocomplete="off"><p>' +
         (join
-          ? 'Du kannst das freigegebene Board ansehen und bearbeiten.'
-          : 'Teile dein aktuelles Board per Link oder QR-Code. Alle mit Link können mitzeichnen. Die Sitzung endet, wenn du diesen Tab schließt.') +
-        '</p><p class="foot">Für den Verbindungsaufbau nutzen wir PeerJS Cloud und Google STUN. Die Zeichnung wird direkt zwischen Browsern übertragen. In restriktiven Netzwerken kann die Verbindung scheitern.</p><button class="primary wide">' +
-        (join ? 'Beitreten' : 'Sitzung starten') +
+          ? 'Du kannst das freigegebene Board ansehen, speichern und bearbeiten.'
+          : 'Lade bis zu sieben Gäste per Link oder QR-Code ein. Alle mit Link können das Board bearbeiten und speichern. Lass diesen Tab geöffnet.') +
+        '</p>' +
+        option +
+        '<p class="foot" id="privacy"></p><button id="connect" type="submit" class="primary wide">' +
+        (failed ? 'Erneut versuchen' : join ? 'Beitreten' : 'Sitzung starten') +
         '</button></form>' +
-        (join ? '<button class="wide" id="home">Zum eigenen Board</button>' : ''),
+        (join
+          ? (failed && editor.board.items.length
+              ? '<button class="wide secondary" id="rescue">Letzten Stand sichern</button>'
+              : '') + '<button class="wide" id="home">Zum eigenen Board</button>'
+          : '<button class="wide" id="pasteInvite">Einladungslink einfügen</button>'),
       true,
     )
+    $('note').hidden = !failed
     $('note').textContent = room.note
     $('username').value = room.me?.name || (join ? 'Gast' : 'Host')
+    if ($('rescue')) $('rescue').onclick = saveProject
+    const update = () => {
+      const auto = join ? canRelay : $('automatic').checked
+      if (!join)
+        $('routeHint').textContent = auto
+          ? 'Für WLAN und Mobilfunk. Falls die direkte Verbindung scheitert, wechselt der Gast zum verschlüsselten Relay.'
+          : 'Nur direkt über WebRTC. In unterschiedlichen Netzen kann der Beitritt scheitern.'
+      $('privacy').textContent =
+        (join?.relayOnly || $('forceRelay')?.checked
+          ? ''
+          : 'WebRTC nutzt PeerJS und Google STUN für den Verbindungsaufbau. ') +
+        (auto
+          ? 'Das öffentliche iroh-Relay von n0 vermittelt verschlüsselte Daten und sieht Verbindungsdaten wie die IP-Adresse. Der Testdienst hat Kapazitätsgrenzen.'
+          : '')
+    }
+    const optionBox = $('automatic') || $('forceRelay')
+    if (optionBox) {
+      optionBox.checked = join ? !!room.forceRelay : room.automatic !== false
+      optionBox.onchange = update
+    }
+    update()
     $('username').form.onsubmit = (e) => {
       e.preventDefault()
+      const name = $('username').value.trim()
+      if (!name) {
+        $('username').focus()
+        return
+      }
       if (!join && sample) changed()
-      room.start($('username').value, join)
+      room.start(name, join, {
+        automatic: $('automatic')?.checked,
+        forceRelay: $('forceRelay')?.checked,
+      })
     }
     if (join) $('home').onclick = leave
+    else $('pasteInvite').onclick = pasteDialog
+  }
+}
+function pasteDialog() {
+  modal(
+    'Einladung öffnen',
+    '<form><label for="invitation">Einladungslink</label><input type="text" autocomplete="off" id="invitation" placeholder="https://…/#join=…" required><p class="foot">Dein lokales Board bleibt in diesem Browser gespeichert.</p><p id="invalid" role="alert" hidden></p><button class="primary wide">Weiter</button></form>',
+  )
+  const field = $('invitation')
+  field.focus()
+  field.form.onsubmit = (e) => {
+    e.preventDefault()
+    const parsed = pastedInvite(field.value)
+    if (parsed && saveLocal()) {
+      location.hash = inviteHash(parsed)
+    } else {
+      $('invalid').hidden = false
+      $('invalid').textContent = parsed
+        ? 'Bitte den lokalen Entwurf zuerst sichern.'
+        : 'Der Link ist unvollständig. Bitte den gesamten Link aus „Einladen“ kopieren.'
+    }
   }
 }
 function leave() {
-  room.stop()
-  location.replace(location.origin + location.pathname)
+  room.stop(false)
+  history.replaceState(null, '', location.pathname)
   location.reload()
 }
 $('share').onclick = session
 $('people').onclick = session
+window.addEventListener('hashchange', () => {
+  const next = invitation(location.hash)
+  const restore = () =>
+    history.replaceState(null, '', location.pathname + (join ? inviteHash(join) : ''))
+  if (room.online || room.state === 'connecting') {
+    restore()
+    warn('Du bist schon in einer Sitzung. Öffne den Link in einem neuen Tab.')
+    return
+  }
+  if (!next && location.hash) {
+    restore()
+    pasteDialog()
+    return
+  }
+  if (!saveLocal()) {
+    restore()
+    return
+  }
+  location.reload()
+})
 status()
 if (join) session()
+else if (location.hash.startsWith('#join')) pasteDialog()

@@ -1,0 +1,170 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { invitation, inviteHash, pastedInvite } from '../src/collaboration/invitation.js'
+import { receive, frame, MAX_FRAME } from '../src/collaboration/framing.js'
+import { Room, colors } from '../src/collaboration/room.js'
+import { project, element } from '../src/model/board.js'
+
+const base = { room: 'a'.repeat(32), key: 'b'.repeat(32) }
+const auto = { ...base, endpoint: '0'.repeat(64), relayOnly: false }
+test('legacy, automatic and relay-only invitations survive encoding and paste', () => {
+  for (const join of [base, auto, { ...auto, relayOnly: true }]) {
+    const hash = inviteHash(join)
+    assert.deepEqual(invitation(hash), join)
+    assert.deepEqual(pastedInvite(' https://example.org/path/' + hash + ' '), join)
+    assert.deepEqual(invitation(encodeURIComponent(hash)), join)
+  }
+  for (const s of [
+    '#join=',
+    '%zz',
+    inviteHash(auto).slice(0, -1),
+    inviteHash(base) + '~',
+    inviteHash(auto) + '?server=example.org',
+    inviteHash(base) + '.https://example.org',
+  ]) {
+    assert.equal(invitation(s), null)
+    assert.equal(pastedInvite(s), null)
+  }
+})
+function reader(chunks) {
+  return new ReadableStream({
+    start(c) {
+      for (const chunk of chunks) c.enqueue(chunk)
+      c.close()
+    },
+  }).getReader()
+}
+test('relay receives complete UTF-8 messages across arbitrary header and payload cuts', async () => {
+  const texts = [
+    'Äöß 🚲',
+    JSON.stringify({ name: 'Tester', text: '回'.repeat(22222) }),
+    '{"type":"ping"}',
+  ]
+  const all = Buffer.concat(texts.map(frame)),
+    chunks = []
+  for (let i = 0; i < all.length;) {
+    const n = i < 24 ? 1 : 131
+    chunks.push(all.subarray(i, i + n))
+    i += n
+  }
+  for (const frames of [[all], chunks]) {
+    const results = []
+    await receive(reader(frames), (x) => results.push(x))
+    assert.deepEqual(results, texts)
+  }
+})
+test('invalid, oversized or truncated frames never produce partial changes', async () => {
+  const over = new Uint8Array(4)
+  new DataView(over.buffer).setUint32(0, MAX_FRAME + 1)
+  for (const bad of [
+    over,
+    new Uint8Array(4),
+    frame('hi').slice(0, 1),
+    frame('abc').slice(0, -1),
+    Uint8Array.of(0, 0, 0, 1, 255),
+  ]) {
+    let delivered = false
+    await assert.rejects(
+      receive(reader([bad]), () => {
+        delivered = true
+      }),
+    )
+    assert.equal(delivered, false)
+  }
+  assert.throws(() => frame('a'.repeat(MAX_FRAME + 1)), /groß/)
+})
+class Channel {
+  open = true
+  sent = []
+  handlers = {}
+  on(t, f) {
+    ;(this.handlers[t] ??= []).push(f)
+  }
+  emit(t, msg) {
+    for (const f of this.handlers[t] ?? []) f(msg)
+  }
+  send(s) {
+    this.sent.push(JSON.parse(s))
+  }
+  receive(msg) {
+    this.emit('data', JSON.stringify(msg))
+  }
+  close() {
+    if (this.open) {
+      this.open = false
+      this.emit('close')
+    }
+  }
+}
+function host() {
+  let board = project('Demo', [element({ id: 's', type: 'text', text: 'Test' })], true)
+  const r = new Room({
+    get: () => board,
+    set: (b) => {
+      board = b
+    },
+    status() {},
+    warn() {},
+    cursor() {},
+  })
+  r.me = { id: 'host', name: 'Alex', color: colors[0] }
+  r.key = base.key
+  r.state = 'ready'
+  r.users = [r.me]
+  return r
+}
+function guest(r, name = 'Gast', key = base.key) {
+  const c = new Channel()
+  r.accept(c)
+  c.receive({ type: 'hello', key, name })
+  return c
+}
+test('invalid keys receive no data and eight seats include the host', () => {
+  const r = host()
+  try {
+    const wrong = guest(r, 'Mira', 'wrong')
+    assert.deepEqual(wrong.sent, [{ type: 'denied', reason: 'key' }])
+    wrong.receive({ type: 'hello', key: base.key })
+    assert.equal(r.users.length, 1)
+    const group = Array.from({ length: 7 }, (_, i) => guest(r, 'Gast ' + i))
+    assert.equal(r.users.length, 8)
+    assert.equal(new Set(r.users.map((u) => u.color)).size, 8)
+    assert.equal(group.at(-1).sent[0].users.length, 8)
+    assert.equal(group[0].sent[0].board.sketch, true)
+    assert.deepEqual(guest(r).sent, [{ type: 'denied', reason: 'full' }])
+    group[3].close()
+    assert.equal(r.users.length, 7)
+    assert.equal(guest(r).sent[0].type, 'welcome')
+  } finally {
+    r.stop()
+  }
+})
+test('host confirms edits by connection identity and isolates invalid messages', () => {
+  const r = host()
+  try {
+    const a = guest(r, 'A'),
+      b = guest(r, 'B')
+    const me = a.sent[0].me
+    a.receive({
+      type: 'edit',
+      id: 'host',
+      seq: 1,
+      tx: { set: [], remove: [], sketch: false, title: 'Neu' },
+    })
+    assert.equal(r.events.get().sketch, false)
+    assert.equal(b.sent.at(-1).id, me.id)
+    assert.deepEqual(a.sent.at(-1), b.sent.at(-1))
+    a.receive({ type: 'cursor', id: 'host', x: 3, y: 9 })
+    assert.equal(b.sent.at(-1).id, me.id)
+    const n = b.sent.length
+    a.receive({ type: 'cursor', x: 3e7, y: 9 })
+    assert.equal(b.sent.length, n)
+    a.receive({ type: 'edit', tx: { set: [{ type: 'unknown' }], remove: [] } })
+    assert.equal(a.open, false)
+    assert.equal(r.users.length, 2)
+    assert.equal(b.open, true)
+    assert.equal(r.events.get().title, 'Neu')
+  } finally {
+    r.stop()
+  }
+})

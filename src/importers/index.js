@@ -9,7 +9,8 @@ export function parseFile(source, name) {
     const data = JSON.parse(text)
     if (data.type === 'CollaborationDraw') {
       if (data.version !== 1) throw Error('Unbekannte Projektversion')
-      return { native: true, board: project(data.title, data.items), warnings }
+      if (!Array.isArray(data.items)) throw Error('Die Projektdatei enthält keine Objektliste')
+      return { native: true, board: project(data.title, data.items, data.sketch), warnings }
     }
     if (data.type && data.type !== 'excalidraw' && data.type !== 'excalidraw/clipboard')
       throw Error('Unbekanntes JSON-Format')

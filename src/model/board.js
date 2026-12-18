@@ -1,3 +1,4 @@
+import { samples, labelBox } from './path.js'
 export const uid = () => crypto.randomUUID()
 export const clamp = (n, min, max) => Math.min(max, Math.max(min, n))
 export const pathTypes = ['pen', 'arrow', 'line']
@@ -81,10 +82,15 @@ export function hit(e, pt, pad = 5) {
   const q = rotate(pt, center(e), -(e.angle || 0)),
     x = q.x - e.x,
     y = q.y - e.y
+  if (e.points && e.text) {
+    const b = labelBox(e)
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return true
+  }
   if (x < -pad || x > e.w + pad || y < -pad || y > e.h + pad) return false
   if (e.points) {
-    return e.points.slice(1).some(([x2, y2], i) => {
-      const [a, b] = e.points[i],
+    const p = samples(e)
+    return p.slice(1).some(([x2, y2], i) => {
+      const [a, b] = p[i],
         dx = x2 - a,
         dy = y2 - b
       const t = clamp(((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1), 0, 1)
@@ -145,12 +151,13 @@ export function element(o) {
   if (e.type === 'illustration') e.art = String(o.art).slice(0, 24)
   return e
 }
-export function project(title, items = []) {
+export function project(title, items = [], sketch = false) {
   if (!Array.isArray(items) || items.length > MAX_ITEMS)
     throw Error('Maximal 3.000 Objekte pro Board')
   const board = {
     type: 'CollaborationDraw',
     version: 1,
+    sketch: sketch === true,
     title:
       String(title || 'Ohne Titel')
         .trim()

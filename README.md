@@ -10,8 +10,8 @@ Importiere eine Prozesszeichnung aus draw.io und eine Skizze aus Excalidraw auf 
 
 1. **[CollaborationDraw starten](https://godmodeai2025.github.io/CollaborationDraw/)**. Das Beispiel lässt sich sofort bearbeiten. Mit **Leer starten** beginnst du auf einer leeren Fläche.
 2. **Importieren** öffnet die Dateiauswahl. Wähle eine oder mehrere Zeichnungen oder ziehe sie auf das Board. Zum Ausprobieren gibt es [einen Ablauf](https://godmodeai2025.github.io/CollaborationDraw/examples/ablauf.drawio) und [eine Skizze](https://godmodeai2025.github.io/CollaborationDraw/examples/skizze.excalidraw). Der erste Import ersetzt das unveränderte Beispiel. Weitere Dateien erscheinen daneben.
-3. **Präzise** und **Skizze** ändern den Zeichenstil der Auswahl oder neuer Formen. Beschrifte Objekte per Doppelklick oder Doppeltipp. Ziehe einen Pfeil von einer Form zur anderen. Verschiebe anschließend die Form.
-4. **Einladen → Sitzung starten** erzeugt einen Link und einen QR-Code. Teile sie nur mit Personen, die das ganze Board lesen, verändern und speichern dürfen. Die Gäste geben einen Anzeigenamen ein und wählen **Beitreten**.
+3. **Präzise** und **Skizze** gelten für die **Auswahl**. Drücke **Esc** für das ganze **Board**. Mit aktivem Zeichenwerkzeug gilt die Änderung für **neue** Objekte. Fotos und Illustrationen behalten ihr Aussehen. Beschrifte Objekte per Doppelklick oder Doppeltipp. Ziehe einen Pfeil von einer Form zur anderen. Verschiebe anschließend die Form.
+4. **Einladen → Automatisch verbinden → Sitzung starten** erzeugt einen Link und einen QR-Code. Teile sie nur mit Personen, die das ganze Board lesen, verändern und speichern dürfen. Die Gäste geben einen Anzeigenamen ein und wählen **Beitreten**.
 5. Lass den Gastgeber-Tab geöffnet. **Einladen bzw. Live → Sitzung beenden** schließt den Raum. Sichere das Projekt über das Menü beim Boardnamen als `.cdraw`. Später kannst du es wieder öffnen und mit einem neuen Link teilen.
 
 ## Was wird übernommen?
@@ -28,9 +28,17 @@ Die Konvertierung ist eine Annäherung. Mehrere Seiten liegen nebeneinander, Gru
 
 - Ein Raum fasst bis zu acht Personen einschließlich Gastgeber. Jeder Browser steuert seine Ansicht selbst. Mit **F** oder der Taste neben dem Zoom passt das gesamte Board ins Bild.
 - Das lokale Board bleibt als einzelner Entwurf im Browserspeicher, soweit Platz vorhanden ist. Bei mehreren offenen Arbeitstabs kann der letzte Schreibvorgang gewinnen. Für dauerhafte Kopien nutze **Projekt speichern**. In der Gastansicht wird kein lokaler Entwurf überschrieben.
-- Beim Starten und Beitreten vermittelt PeerJS Cloud den Kontakt. Google STUN hilft bei der Netzwerkerkennung. Zeichenobjekte, Anzeigenamen und Zeigerpositionen laufen über WebRTC zwischen den verbundenen Browsern. Der Gastgeber verteilt Änderungen an die anderen. Es gibt keinen eigenen Projektserver, keine Konten und keine Hintergrundsynchronisation.
-- Direktverbindungen können an Firewalls oder Mobilfunknetzen scheitern. Es ist kein TURN-Relay eingerichtet. Ein Neuladen oder Schließen des Gastgeber-Tabs beendet den Raum. Bei Verbindungsverlust können Gäste eine Kopie sichern und über einen noch gültigen Link erneut beitreten.
+- Der Gastgeber verteilt Änderungen an die anderen. Es gibt keinen eigenen Projektserver, keine Konten und keine Hintergrundsynchronisation. Ein Neuladen oder Schließen des Gastgeber-Tabs beendet den Raum. Bei Verbindungsverlust können Gäste eine Kopie sichern und über einen noch gültigen Link erneut beitreten.
+- **Direkt** verwendet WebRTC, PeerJS Cloud zur Vermittlung und Google STUN zur Netzwerkerkennung. Wer ausschließlich diesen Weg möchte, deaktiviert vor dem Start **Automatisch verbinden**. Direkte Verbindungen können an Firewalls und Mobilfunknetzen scheitern.
+- **Automatisch (Beta)** bereitet beim Gastgeber zusätzlich einen Weg über ein öffentliches [iroh-Relay von n0](https://docs.iroh.computer/concepts/relays) vor. Der Gast nutzt es, wenn die direkte Verbindung scheitert oder er im Beitrittsdialog das Relay wählt. Die Übertragung über das Relay ist verschlüsselt. Beteiligte Dienste können Netzwerkdaten wie IP-Adressen sehen. Das öffentliche Relay ist ein kapazitätsbegrenzter Testdienst ohne Verfügbarkeitsgarantie. Für einen verlässlichen Dauerbetrieb ist ein eigenes oder dafür vorgesehenes Relay erforderlich.
 - Der Link gewährt Schreibzugriff. Verwende ihn in einem vertrauenswürdigen Kreis. Anzeigenamen sind frei wählbar. Bei gleichzeitigen Änderungen am selben Objekt gewinnt der zuletzt vom Gastgeber verarbeitete Stand.
+
+### Wenn der Beitritt zwischen WLAN und Mobilfunk scheitert
+
+1. Sichere das Projekt. Lade die Seite beim Gastgeber neu, starte die Sitzung im automatischen Modus und warte, bis **Relay verfügbar** erscheint. Bleibt nur die Direktverbindung verfügbar, prüfe die Netzfreigaben und versuche es erneut.
+2. Teile den **neuen** Link oder den QR-Code. Frühere Einladungen enthalten keinen Relay-Zugang. Alternativ kann der Gast über **Einladen → Einladungslink einfügen** den vollständigen Link einfügen.
+3. Lass den Gastgeber-Tab aktiv. Wähle auf dem anderen Gerät bei Bedarf **Direkt über das Relay beitreten**. Der Dialog schließt sich, sobald das Board angekommen ist. In der Teilnehmerliste steht der tatsächliche Verbindungsweg.
+4. Falls der Host den Raum beendet hat, brauchst du einen neuen Link. Wenn das Netz sowohl WebRTC als auch den Zugriff auf das Relay sperrt, ist kein Beitritt möglich.
 
 ## Steuerung
 
@@ -70,9 +78,10 @@ In einem zweiten Terminal gegen die Vorschau auf Port 4173 ausführen.
 ```sh
 npm run test:browser
 npm run test:live
+npm run test:join
 ```
 
-Der Live-Test öffnet mit den Beispieldaten eine echte, vorübergehende WebRTC-Sitzung über die öffentlichen Vermittlungsdienste. Mit `BOARD_URL` können beide Browsertests dieselben Abläufe auf einem veröffentlichten Build prüfen.
+Die beiden Sitzungstests verwenden ausschließlich Beispieldaten und öffnen vorübergehende Räume über die öffentlichen Dienste. Mit `BOARD_URL` prüfen die Browsertests einen veröffentlichten Build. Mit `BROWSER=webkit` oder `BROWSER=firefox` lässt sich nach Installation der jeweiligen Playwright-Browser die Engine wechseln. `GUEST_BROWSER` wählt beim Beitrittstest separat den Gastbrowser.
 
 ## Lizenz
 

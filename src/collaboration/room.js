@@ -1,5 +1,7 @@
 import { uid, project, MAX_BYTES, element } from '../model/board.js'
 import { normalize, apply } from '../model/changes.js'
+import { inviteHash } from './invitation.js'
+export { invitation } from './invitation.js'
 
 export const colors = [
   '#7048df',
@@ -16,12 +18,28 @@ const nameOf = (s) =>
     .trim()
     .slice(0, 24) || 'Gast'
 const token = () => uid().replaceAll('-', '')
-export function invitation(hash) {
-  const match = /^#join=([a-f0-9]{32})\.([a-f0-9]{32})$/.exec(hash)
-  return match ? { room: match[1], key: match[2] } : null
+
+function deadline(promise, ms, reason) {
+  let timer
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Error(reason)), ms)
+  })
+  return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
 }
+const directIssue =
+  'Die Direktverbindung kommt nicht zustande. Bei WLAN und Mobilfunk kann ein Relay helfen.'
+const relayIssue =
+  'Der verschlüsselte Ersatzweg ist nicht erreichbar. Halte den Gastgeber-Tab offen und prüfe den Link oder versuche es erneut.'
+const noHost =
+  'Dieser Raum ist nicht erreichbar. Bitte die Sitzung auf dem anderen Gerät offen lassen und den aktuellen Einladungslink verwenden.'
 const send = (c, m) => {
-  if (c.open) c.send(JSON.stringify(m))
+  if (c.open) {
+    try {
+      c.send(JSON.stringify(m))
+    } catch {
+      c.close()
+    }
+  }
 }
 // A closed tab may disappear before the RTC channel emits a close event.
 // Count unanswered probes instead of measuring wall time while a tab sleeps.
@@ -49,7 +67,8 @@ function isProbe(c, m) {
   return m.type === 'ping' || m.type === 'pong'
 }
 function read(data) {
-  if (typeof data !== 'string' || data.length > MAX_BYTES + 4096) throw Error('Ungültige Nachricht')
+  if (typeof data !== 'string' || data.length > MAX_BYTES + 512 * 1024)
+    throw Error('Ungültige Nachricht')
   return JSON.parse(data)
 }
 function pointer(m) {
@@ -86,59 +105,168 @@ export class Room {
     this.note = note
     this.events.status()
   }
-  async start(name, join = null) {
-    this.stop()
+  progress(note) {
+    this.update('connecting', note)
+  }
+  async start(name, join = null, { automatic = true, forceRelay = false } = {}) {
+    this.stop(false)
+    this.automatic = automatic
+    this.forceRelay = forceRelay
     this.join = join
     this.room = join?.room || token()
     this.key = join?.key || token()
     this.me = { id: token(), name: nameOf(name), color: colors[0] }
     this.users = [this.me]
     const attempt = this.attempt
-    this.update('connecting')
-    this.timeout = setTimeout(
-      () => this.fail('Keine Verbindung. Prüfe das Netz und den Einladungslink.'),
-      22000,
+    const relayController = (this.relayController = new AbortController())
+    if (join) {
+      if (join.endpoint && (forceRelay || join.relayOnly || !window.RTCPeerConnection))
+        return this.fallback(attempt)
+      this.progress('Der Browser sucht den Gastgeber über PeerJS …')
+      try {
+        const peer = await deadline(this.openPeer(attempt), join.endpoint ? 6500 : 12000, noHost)
+        if (this.attempt !== attempt || this.usingRelay) return
+        this.progress('Direktverbindung zum Gastgeber wird aufgebaut …')
+        this.connect(peer, join, attempt)
+      } catch (err) {
+        if (this.attempt === attempt) this.directFailed(attempt, err.message || directIssue)
+      }
+      return
+    }
+
+    this.progress(
+      automatic
+        ? 'Direktverbindung und verschlüsselter Ersatzweg werden vorbereitet …'
+        : 'Der Browser meldet den Raum bei PeerJS an …',
     )
-    try {
-      const { Peer } = await import('peerjs')
-      if (this.attempt !== attempt) return
-      const peer = (this.peer = new Peer('cd-' + (join ? this.me.id : this.room), {
+    const direct = deadline(this.openPeer(attempt), 10000, directIssue)
+    const relay = automatic
+      ? deadline(
+          import('./relay.js').then(({ prepare }) =>
+            prepare(relayController.signal, (c) => {
+              if (this.attempt !== attempt || !this.online) {
+                c.close()
+                return
+              }
+              this.accept(c)
+            }),
+          ),
+          12000,
+          relayIssue,
+        )
+      : Promise.resolve(null)
+    const [rtcResult, relayResult] = await Promise.allSettled([direct, relay])
+    if (this.attempt !== attempt) return
+    const rtc = rtcResult.value?.open
+    const endpoint = relayResult.value?.id
+    if (!rtc) this.stopPeer()
+    if (!endpoint) relayController.abort()
+    if (!rtc && !endpoint)
+      return this.fail(
+        automatic
+          ? 'PeerJS und Relay sind nicht erreichbar. Prüfe Internetzugang und Netzfreigaben.'
+          : 'PeerJS oder WebRTC ist nicht verfügbar. Probiere den automatischen Modus.',
+      )
+    this.endpoint = endpoint
+    this.url =
+      location.origin +
+      location.pathname +
+      inviteHash({ room: this.room, key: this.key, endpoint, relayOnly: !rtc })
+    this.update(
+      'ready',
+      !rtc
+        ? 'Nur das Relay ist erreichbar.'
+        : automatic && !endpoint
+          ? 'Relay nicht verfügbar. Dieser Link unterstützt nur direkte Verbindungen.'
+          : '',
+    )
+  }
+  async openPeer(attempt) {
+    if (!window.RTCPeerConnection) throw Error('Dieser Browser bietet kein WebRTC an.')
+    const { Peer } = await import('peerjs')
+    if (attempt !== this.attempt || this.usingRelay || this.directClosed) throw Error('Abgebrochen')
+    return new Promise((resolve, reject) => {
+      const peer = (this.peer = new Peer('cd-' + (this.guest ? this.me.id : this.room), {
         secure: true,
         debug: 0,
         config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] },
       }))
+      let opened = false
+      const current = () => peer === this.peer && attempt === this.attempt
       peer.on('open', () => {
-        if (peer !== this.peer) return
-        if (!join) {
-          clearTimeout(this.timeout)
-          this.url = location.origin + location.pathname + '#join=' + this.room + '.' + this.key
-          this.update('ready')
-        } else if (!this.host) this.connect(peer, join)
+        if (!current()) return
+        if (opened && this.online) this.update('ready')
+        opened = true
+        resolve(peer)
       })
       peer.on('connection', (c) => {
-        if (peer !== this.peer || join || this.connections.size >= colors.length - 1) {
+        if (!current() || this.guest || !this.online) {
           c.close()
           return
         }
         this.accept(c)
       })
       peer.on('disconnected', () => {
-        if (peer !== this.peer) return
-        this.update(this.state, 'Vermittlung unterbrochen. Bestehende Verbindungen bleiben aktiv.')
+        if (!current() || this.guest) return
+        if (this.online)
+          this.update('ready', 'Vermittlung unterbrochen. Bestehende Verbindungen bleiben aktiv.')
+        clearTimeout(this.retry)
         this.retry = setTimeout(() => {
-          if (peer === this.peer && !peer.destroyed && peer.disconnected) peer.reconnect()
+          if (current() && !peer.destroyed && peer.disconnected) {
+            try {
+              peer.reconnect()
+            } catch {
+              this.events.warn('PeerJS ist nicht erreichbar.')
+            }
+          }
         }, 3000)
       })
       peer.on('error', (err) => {
-        if (peer !== this.peer) return
-        if (err.type === 'peer-unavailable')
-          this.fail('Der Raum ist nicht erreichbar. Ist der Gastgeber noch online?')
-        else if (!this.online || peer.destroyed)
-          this.fail('Verbindung fehlgeschlagen. Prüfe Internet und WebRTC.')
-        else this.update('ready', 'Eine Verbindung ist gestört. Prüfe die Teilnehmerliste.')
+        if (!current()) return
+        const msg = err.type === 'peer-unavailable' ? noHost : directIssue
+        if (!opened) {
+          reject(Error(msg))
+          return
+        }
+        if (this.guest && !this.online) this.directFailed(attempt, msg)
+        else if (this.online)
+          this.update('ready', 'Eine Direktverbindung ist gestört. Prüfe die Teilnehmerliste.')
       })
+    })
+  }
+  stopPeer() {
+    const peer = this.peer
+    this.peer = null
+    this.directClosed = true
+    peer?.destroy()
+  }
+  directFailed(attempt, reason) {
+    if (attempt !== this.attempt || this.online || this.usingRelay) return
+    if (this.join?.endpoint) this.fallback(attempt)
+    else this.fail(reason)
+  }
+  async fallback(attempt) {
+    if (this.usingRelay || attempt !== this.attempt) return
+    this.usingRelay = true
+    const { signal } = this.relayController
+    this.host = null
+    this.stopPeer()
+    clearTimeout(this.timeout)
+    this.progress('Verbindung über das verschlüsselte Relay wird aufgebaut …')
+    try {
+      const channel = await deadline(
+        import('./relay.js').then(({ dial }) => dial(signal, this.join.endpoint)),
+        15000,
+        relayIssue,
+      )
+      if (this.attempt !== attempt) {
+        channel.close()
+        return
+      }
+      this.wireGuest(channel, attempt)
+      channel.listen()
     } catch {
-      if (this.attempt === attempt) this.fail('WebRTC ist gerade nicht verfügbar.')
+      if (this.attempt === attempt) this.fail(relayIssue)
     }
   }
   announce() {
@@ -150,10 +278,13 @@ export class Room {
     for (const c of this.connections.keys()) if (c !== skip) send(c, m)
   }
   accept(c) {
+    let closed = false
+    const attempt = this.attempt
     const timer = setTimeout(() => {
       if (!this.connections.has(c)) c.close()
     }, 12000)
     const leave = () => {
+      closed = true
       clearTimeout(timer)
       if (this.connections.delete(c)) this.announce()
     }
@@ -161,22 +292,34 @@ export class Room {
     c.on('error', leave)
     c.on('data', (data) => {
       try {
-        if (!this.online || this.guest) return
+        if (closed || attempt !== this.attempt || !this.online || this.guest || !c.open) return
         const m = read(data)
         if (!this.connections.has(c)) {
           if (m.type !== 'hello' || m.key !== this.key || this.users.length >= colors.length) {
-            c.close()
+            closed = true
+            clearTimeout(timer)
+            send(c, {
+              type: 'denied',
+              reason: m.type === 'hello' && m.key === this.key ? 'full' : 'key',
+            })
+            setTimeout(() => c.close(), 350)
             return
           }
           clearTimeout(timer)
           const user = {
             id: token(),
             name: nameOf(m.name),
+            route: c.route === 'relay' ? 'relay' : 'direct',
             color: colors.find((color) => !this.users.some((u) => u.color === color)),
           }
           this.connections.set(c, user)
           monitor(c, leave)
-          send(c, { type: 'welcome', me: user, board: this.events.get() })
+          send(c, {
+            type: 'welcome',
+            me: user,
+            users: [this.me, ...this.connections.values()],
+            board: this.events.get(),
+          })
           this.announce()
           return
         }
@@ -208,15 +351,31 @@ export class Room {
       }
     })
   }
-  connect(peer, join) {
-    const c = (this.host = peer.connect('cd-' + join.room, {
-      reliable: true,
-      serialization: 'binary',
-    }))
-    c.on('open', () => send(c, { type: 'hello', key: join.key, name: this.me.name }))
+  connect(peer, join, attempt) {
+    const c = peer.connect('cd-' + join.room, { reliable: true, serialization: 'binary' })
+    this.wireGuest(c, attempt)
+  }
+  wireGuest(c, attempt) {
+    this.host = c
+    const active = () => c === this.host && attempt === this.attempt
+    const hello = () => {
+      if (!active()) return
+      clearTimeout(this.timeout)
+      this.progress('Verbindung steht. Das Board wird geladen …')
+      this.timeout = setTimeout(() => {
+        if (active() && !this.online)
+          this.fail('Keine Antwort beim Laden des Boards. Prüfe den Einladungslink.')
+      }, 45000)
+      send(c, { type: 'hello', key: this.key, name: this.me.name })
+    }
     const lost = () => {
-      if (this.host === c)
-        this.fail('Sitzung beendet oder Verbindung verloren. Du kannst eine Kopie sichern.')
+      if (!active()) return
+      if (!this.online && !this.usingRelay) return this.directFailed(attempt, directIssue)
+      this.fail(
+        this.online
+          ? 'Verbindung verloren. Du kannst den letzten Stand sichern und erneut beitreten.'
+          : relayIssue,
+      )
     }
     c.on('close', lost)
     c.on('error', lost)
@@ -224,16 +383,28 @@ export class Room {
       if (c !== this.host) return
       try {
         const m = read(data)
+        if (m.type === 'denied' && !this.online) {
+          this.fail(
+            m.reason === 'full'
+              ? 'Der Raum ist voll. Es können bis zu acht Personen teilnehmen.'
+              : 'Der Einladungslink ist ungültig. Bitte einen neuen Link anfordern.',
+          )
+          return
+        }
         if (m.type === 'welcome' && !this.online) {
           clearTimeout(this.timeout)
           monitor(c, lost)
           this.me = m.me
-          this.canonical = project(m.board.title, m.board.items)
+          this.users = m.users || [this.me]
+          this.canonical = project(m.board.title, m.board.items, m.board.sketch)
           this.update('ready')
           this.events.set(this.canonical, true)
         } else if (this.online) {
           if (isProbe(c, m)) return
-          if (m.type === 'end') return lost()
+          if (m.type === 'end')
+            return this.fail(
+              'Die Sitzung wurde beendet. Du kannst den letzten Stand als Kopie sichern.',
+            )
           if (m.type === 'users') {
             this.users = m.users
             this.events.status()
@@ -252,6 +423,16 @@ export class Room {
         this.fail('Die Sitzung konnte nicht synchronisiert werden.')
       }
     })
+    if (c.open) hello()
+    else {
+      this.timeout = setTimeout(
+        () => {
+          if (active()) this.directFailed(attempt, directIssue)
+        },
+        this.join.endpoint ? 4100 : 17000,
+      )
+      c.on('open', hello)
+    }
   }
   edit(tx) {
     if (!this.online) return
@@ -275,7 +456,7 @@ export class Room {
     if (this.guest) send(this.host, m)
     else this.broadcast(m)
   }
-  stop() {
+  stop(notify = true) {
     if (this.online) {
       if (this.host) send(this.host, { type: 'leave' })
       else this.broadcast({ type: 'end' })
@@ -283,20 +464,26 @@ export class Room {
     this.attempt = token()
     clearTimeout(this.timeout)
     clearTimeout(this.retry)
-    const peer = this.peer
-    this.peer = null
+    const channels = [...this.connections.keys(), this.host]
     this.host = null
     this.connections.clear()
+    this.stopPeer()
+    this.relayController?.abort()
+    for (const c of channels) c?.close()
+    this.endpoint = null
+    this.usingRelay = false
+    this.directClosed = false
     this.users = []
     this.pending = []
     this.url = ''
     this.join = null
-    peer?.destroy()
-    this.update('idle')
+    this.state = 'idle'
+    this.note = ''
+    if (notify) this.events.status()
   }
   fail(message) {
     const join = this.join
-    this.stop()
+    this.stop(false)
     this.join = join
     this.update('error', message)
   }

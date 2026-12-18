@@ -6,7 +6,7 @@
 | `src/model/` | Objekte normalisieren, Begrenzungen prüfen, Verbindungen berechnen, Änderungen anwenden |
 | `src/editor/` | Maus, Stift, Touch, Auswahl, Text, lokale Undo-Historie und Vorschau |
 | `src/render/` | Orthografische Three.js-Szene, Canvas-Texturen, Rough.js, Canvas-Fallback und PNG |
-| `src/collaboration/` | Raum, Einladungen, WebRTC-Kanäle, Teilnehmer und Live-Zeiger |
+| `src/collaboration/` | Raum, Einladungen, WebRTC, optionales iroh-Relay, Teilnehmer und Live-Zeiger |
 | `public/examples/` | Zwei kleine Eingabedateien, die sich gemeinsam laden lassen |
 | `tests/` | Node-Tests und Playwright-Szenarien |
 | `.github/workflows/` | Build, Modelltests und Veröffentlichung auf GitHub Pages |
@@ -18,7 +18,7 @@ Ein Board trägt die Kennung `CollaborationDraw`, Version 1, einen Titel und ein
 ## Sitzungsablauf
 
 1. Der Host erzeugt eine zufällige Raumkennung und einen separaten Zugangswert. Beide stehen im URL-Fragment. Der statische Webhost erhält das Fragment beim Abruf der Seite nicht.
-2. Der Host registriert die Raumkennung bei PeerJS. Der Gast verbindet sich über einen zuverlässigen WebRTC-Datenkanal und sendet den Zugangswert im ersten Datenpaket. Erst nach Prüfung sendet der Host eine Projektkopie und die Teilnehmerliste. Der Zugangswert ist kein Identitätsnachweis.
+2. Der Host registriert die Raumkennung bei PeerJS. Im automatischen Modus lädt er zusätzlich iroh als WebAssembly und richtet einen temporären Endpunkt ein. Dessen öffentliche Kennung kommt in das URL-Fragment. Der Gast versucht eine WebRTC-Verbindung und wechselt bei einem Verbindungsfehler oder nach rund vier Sekunden beim Öffnen des Datenkanals zum Relay. Die vorherige Vermittlung, das Laden des Moduls und die Übertragung des Boards benötigen zusätzliche Zeit. Ohne WebRTC oder auf ausdrückliche Wahl startet der Gast direkt über das Relay. Erst nach Prüfung des Zugangswerts sendet der Host eine Projektkopie und die Teilnehmerliste. Der Zugangswert ist kein Identitätsnachweis.
 3. Die Gäste zeigen lokale Änderungen sofort. Der Host verarbeitet Änderungen in Empfangsreihenfolge und verteilt die bestätigten Objektänderungen einschließlich der eigenen an alle Gäste. Gäste wenden offene lokale Änderungen erneut auf den bestätigten Stand an.
 4. Jeder Browser führt seine eigene Rückgängig-Liste. Eine Rücknahme überspringt Objekte, die sich seit der betreffenden Änderung bereits wieder geändert haben. Das Verfahren bietet keine zeichenweise Zusammenführung von gleichzeitig bearbeitetem Text.
 5. Zeiger und Bewegungsvorschauen sind flüchtig. Sie erscheinen weder in der Projektdatei noch im Bildexport. Beim Schließen eines Tabs meldet sich der Browser ab. Wenn die Abmeldung ausbleibt, erkennen die anderen Browser ausgefallene Verbindungen über regelmäßige Nachrichten. Das Ende der Host-Sitzung schließt die Kanäle. Der Raum wird nicht auf einem Server gespeichert.
@@ -26,5 +26,7 @@ Ein Board trägt die Kennung `CollaborationDraw`, Version 1, einen Titel und ein
 ## Betrieb und Grenzen
 
 Die Website liefert HTML, JavaScript, Icons, Schriften und Beispiele statisch aus. Das lokale Zeichnen benötigt nach dem Laden keine Verbindung zu PeerJS. Beim Starten einer Sitzung werden die Signalisierung und STUN genutzt. Die beteiligten Dienste und Peers können dabei Netzwerkmetadaten wie IP-Adressen erfahren. Große Bilder, viele Objekte und zahlreiche gleichzeitige Verbindungen belasten insbesondere das Gerät des Gastgebers.
+
+Über das [iroh-Relay](https://docs.iroh.computer/concepts/relays) läuft ein verschlüsselter, bidirektionaler QUIC-Stream. Vier Bytes am Anfang jeder Nachricht geben die UTF-8-Länge an. Die App akzeptiert keine Serveradressen aus Einladungen. Der Build legt das Relay fest. Standard ist ein europäischer öffentlicher Testendpunkt von n0. Bei einem eigenen kompatiblen Relay setzt der Betreiber `VITE_IROH_RELAY_URL` auf dessen öffentliche HTTPS-URL, baut die App neu und verteilt denselben Build an alle Teilnehmenden. Diese Variable ist öffentlich. Zugangsdaten gehören nicht in den statischen Build. Die öffentliche Testinfrastruktur hat Kapazitätsgrenzen und eignet sich nicht für garantierten Dauerbetrieb.
 
 Das Repository veröffentlicht beim Push auf `main` nur den Inhalt aus `dist/` über GitHub Pages. Weder Arbeitsentwürfe noch Einladungen werden in Git gespeichert.

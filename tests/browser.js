@@ -1,27 +1,20 @@
-import { chromium } from 'playwright'
 import { readFile } from 'node:fs/promises'
 import { deflateRawSync } from 'node:zlib'
 import assert from 'node:assert/strict'
-const url = process.env.BOARD_URL || 'http://127.0.0.1:4173/'
-const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] })
-const errors = []
+import { launch, page, errors, engine, file } from './support.js'
+const browser = await launch()
 async function open(mobile = false) {
-  const p = await browser.newPage(
-    mobile
-      ? { isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } }
-      : { viewport: { width: 1366, height: 850 } },
-  )
-  p.on('pageerror', (err) => errors.push(err.message))
-  p.setDefaultTimeout(9000)
-  await p.goto(url)
+  const p = await page(browser, mobile ? { width: 390, height: 844, touch: true } : {})
   await p.locator('#empty').waitFor()
   return p
 }
 async function download(p, id, text) {
-  const event = p.waitForEvent('download')
-  await p.locator(id).click()
-  await p.getByText(text, { exact: true }).click()
-  return readFile(await (await event).path())
+  return (
+    await file(p, async () => {
+      await p.locator(id).click()
+      await p.getByText(text, { exact: true }).click()
+    })
+  ).buffer
 }
 const count = (p, n) => p.waitForSelector('#stage[data-count="' + n + '"]')
 const upload = (p, name, data) =>
@@ -31,7 +24,7 @@ const upload = (p, name, data) =>
 const exported = async (p) => JSON.parse(await download(p, '#project', 'Projekt speichern'))
 try {
   const p = await open()
-  console.log('Renderer', await p.locator('#stage canvas').getAttribute('data-renderer'))
+  console.log(engine, 'Renderer', await p.locator('#stage canvas').getAttribute('data-renderer'))
   await p
     .locator('#files')
     .setInputFiles(['public/examples/ablauf.drawio', 'public/examples/skizze.excalidraw'])
@@ -68,13 +61,11 @@ try {
   assert.deepEqual(await exported(p), merged)
   await p.reload()
   await count(p, 11)
-  await p
-    .locator('#load')
-    .setInputFiles({
-      name: 'demo.cdraw',
-      mimeType: 'application/json',
-      buffer: Buffer.from(JSON.stringify(mixed)),
-    })
+  await p.locator('#load').setInputFiles({
+    name: 'demo.cdraw',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(mixed)),
+  })
   await p.locator('#confirm').click()
   await count(p, 5)
   assert.deepEqual(await exported(p), mixed)

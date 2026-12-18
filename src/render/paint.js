@@ -1,9 +1,10 @@
 import rough from 'roughjs/bundled/rough.esm.js'
 import { illustration } from './art.js'
+import { samples, labelBox } from '../model/path.js'
 import { bounds, clamp } from '../model/board.js'
 
 function text(ctx, e, x, y, w, h) {
-  if (!e.text) return
+  if (!e.text || w <= 0 || h <= 0) return
   const size = e.size,
     family = e.hand ? 'Caveat' : 'DM Sans'
   ctx.font = (e.bold ? 700 : e.hand ? 550 : 450) + ' ' + size + 'px "' + family + '", sans-serif'
@@ -24,11 +25,11 @@ function text(ctx, e, x, y, w, h) {
   const lh = size * (e.hand ? 1.12 : 1.22)
   ctx.save()
   ctx.translate(x + (e.align === 'left' ? 0 : e.align === 'right' ? w : w / 2), y + h / 2)
-  if (lines.length * lh > h) ctx.scale(1, h / (lines.length * lh))
+  const widest = lines.reduce((m, l) => Math.max(m, ctx.measureText(l).width), 1)
+  const scale = Math.min(1, h / (lines.length * lh), w / widest)
+  ctx.scale(scale, scale)
   ctx.fillStyle = e.ink
-  lines.forEach((s, i) =>
-    ctx.fillText(s, 0, (i - (lines.length - 1) / 2) * lh + size * 0.045, Math.max(w, 1)),
-  )
+  lines.forEach((s, i) => ctx.fillText(s, 0, (i - (lines.length - 1) / 2) * lh + size * 0.045))
   ctx.restore()
 }
 function tip(c, a, b, width) {
@@ -41,29 +42,60 @@ function tip(c, a, b, width) {
   c.stroke()
 }
 function path(c, e) {
-  const p = e.points,
-    smooth = (e.curve || e.type === 'pen') && p.length > 2
-  c.beginPath()
-  c.moveTo(...p[0])
-  if (e.curve && p.length === 4) c.bezierCurveTo(...p[1], ...p[2], ...p[3])
-  else if (smooth) {
-    for (let i = 1; i < p.length - 1; i++) {
-      const [x, y] = p[i],
-        [u, v] = p[i + 1]
-      c.quadraticCurveTo(x, y, (x + u) / 2, (y + v) / 2)
+  const p = samples(e)
+  if (e.rough && p.length === 2) {
+    const r = rough.canvas(c.canvas)
+    r.line(...p[0], ...p[1], {
+      seed: 74,
+      stroke: e.stroke,
+      strokeWidth: e.width,
+      roughness: 1.55,
+      strokeLineDash: e.dash ? [6, 6] : undefined,
+      preserveVertices: true,
+    })
+  } else {
+    // Keep the original stroke and endpoints intact. A second fine pencil pass
+    // uses distance along the curve, so changing zoom never changes the marks.
+    const width = c.lineWidth
+    for (let pass = 0; pass < (e.rough ? 2 : 1); pass++) {
+      c.beginPath()
+      c.moveTo(...p[0])
+      let d = 0
+      for (let i = 1; i < p.length; i++) {
+        const [x, y] = p[i]
+        if (!e.rough) {
+          c.lineTo(x, y)
+          continue
+        }
+        const [a, b] = p[i - 1],
+          len = Math.hypot(x - a, y - b)
+        const n = Math.max(1, Math.min(100, Math.ceil(len / 9)))
+        for (let j = 1; j <= n; j++) {
+          const t = j / n
+          d += len / n
+          const k = i === p.length - 1 && j === n ? 0 : Math.min(1, d / 12)
+          const offset =
+            k * (pass ? 1.7 : 0.8) * (Math.sin(0.064 * d + pass * 4) + 0.41 * Math.cos(0.175 * d))
+          c.lineTo(
+            a + (x - a) * t - ((y - b) / (len || 1)) * offset,
+            b + (y - b) * t + ((x - a) / (len || 1)) * offset,
+          )
+        }
+      }
+      if (!pass && e.type === 'line' && e.fill !== 'transparent') c.fill()
+      c.lineWidth = pass ? width * 0.55 : width
+      c.stroke()
     }
-    c.lineTo(...p.at(-1))
-  } else for (let i = 1; i < p.length; i++) c.lineTo(...p[i])
-  if (e.type === 'line' && e.fill !== 'transparent') c.fill()
-  c.stroke()
+    c.lineWidth = width
+  }
   c.setLineDash([])
   if (e.type === 'arrow') tip(c, p.at(-2), p.at(-1), e.width)
   if (e.start) tip(c, p[1], p[0], e.width)
   if (e.text) {
-    const w = Math.min(300, e.text.length * e.size * 0.68 + 12)
+    const b = labelBox(e, p)
     c.fillStyle = '#ffffff'
-    c.fillRect((e.w - w) / 2, e.h / 2 - e.size * 0.72, w, e.size * 1.44)
-    text(c, e, (e.w - w) / 2, e.h / 2 - e.size * 0.7, w, e.size * 1.4)
+    c.fillRect(b.x, b.y, b.w, b.h)
+    text(c, e, b.x, b.y, b.w, b.h)
   }
 }
 export function paint(ctx, e, image) {
@@ -90,11 +122,26 @@ export function paint(ctx, e, image) {
       ctx.shadowColor = '#20203422'
       ctx.shadowBlur = 14
       ctx.shadowOffsetY = 6
-      ctx.beginPath()
-      ctx.roundRect(0, 0, w, h, 2)
-      ctx.fill()
+      if (e.rough) {
+        rough
+          .canvas(ctx.canvas)
+          .rectangle(0, 0, w, h, {
+            seed: 94,
+            roughness: 1.3,
+            fillStyle: 'solid',
+            fill: e.fill,
+            stroke: '#36304a60',
+            strokeWidth: 1.2,
+          })
+      } else {
+        ctx.beginPath()
+        ctx.roundRect(0, 0, w, h, 2)
+        ctx.fill()
+      }
       ctx.restore()
-    } else if (type !== 'text') {
+    } else if (type === 'text') {
+      if (e.fill !== 'transparent') ctx.fillRect(0, 0, w, h)
+    } else {
       const diamond = [
         [w / 2, 0],
         [w, h / 2],
@@ -105,7 +152,7 @@ export function paint(ctx, e, image) {
         const r = rough.canvas(ctx.canvas),
           o = {
             seed: 73,
-            roughness: 0.85,
+            roughness: 1.15,
             fill: e.fill,
             fillStyle: 'solid',
             stroke: e.stroke,

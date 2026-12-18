@@ -6,7 +6,9 @@ let licenses =
   '\n\nThird-party packages (including runtime dependencies)\n'
 for (const [dir, meta] of Object.entries(lock.packages)) {
   if (!dir || meta.dev) continue
-  const file = readdirSync(dir).find((f) => /^licen[cs]e(\.|-|$)/i.test(f))
+  const file = dir.endsWith('/@daviroo/iroh-web')
+    ? 'LICENSE-MIT'
+    : readdirSync(dir).find((f) => /^licen[cs]e(\.|-|$)/i.test(f))
   if (!file) throw Error('Missing license in ' + dir)
   licenses +=
     '\n\n----- ' +
